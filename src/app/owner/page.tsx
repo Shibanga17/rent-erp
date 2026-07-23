@@ -1,0 +1,165 @@
+import { IndianRupee, Building2, Users, Wrench, ArrowUpRight, ArrowDownRight, Clock } from 'lucide-react';
+import Link from 'next/link';
+
+export default function OwnerDashboard() {
+  return (
+    <div className="max-w-7xl mx-auto space-y-8 pb-12">
+      
+      {/* Key Metrics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Revenue Card */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+              <IndianRupee size={22} />
+            </div>
+            <span className="flex items-center gap-1 text-emerald-600 text-xs font-bold bg-emerald-50 px-2 py-1 rounded-md">
+              <ArrowUpRight size={14} /> 12.5%
+            </span>
+          </div>
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Monthly Revenue</h3>
+          <div className="text-3xl font-extrabold text-slate-900">₹ 2,45,000</div>
+          <p className="text-xs text-slate-400 mt-2">vs. last month (₹ 2,17,000)</p>
+        </div>
+
+        {/* Properties Card */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-indigo-50 text-[#5b52f6] rounded-xl">
+              <Building2 size={22} />
+            </div>
+          </div>
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Properties</h3>
+          <div className="text-3xl font-extrabold text-slate-900">12</div>
+          <p className="text-xs text-slate-500 mt-2 font-medium flex gap-3">
+            <span className="text-emerald-600">10 Occupied</span>
+            <span className="text-amber-500">2 Vacant</span>
+          </p>
+        </div>
+
+        {/* Tenants Card */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
+              <Users size={22} />
+            </div>
+            <span className="flex items-center gap-1 text-emerald-600 text-xs font-bold bg-emerald-50 px-2 py-1 rounded-md">
+              <ArrowUpRight size={14} /> 2 New
+            </span>
+          </div>
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Active Tenants</h3>
+          <div className="text-3xl font-extrabold text-slate-900">48</div>
+          <p className="text-xs text-slate-400 mt-2">Across all properties</p>
+        </div>
+
+        {/* Maintenance Card */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-red-50 text-red-500 rounded-xl">
+              <Wrench size={22} />
+            </div>
+            <span className="flex items-center gap-1 text-red-500 text-xs font-bold bg-red-50 px-2 py-1 rounded-md">
+              <ArrowDownRight size={14} /> 1 Urgent
+            </span>
+          </div>
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Open Requests</h3>
+          <div className="text-3xl font-extrabold text-slate-900">5</div>
+          <p className="text-xs text-slate-400 mt-2">Requires your attention</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Recent Financial Activity */}
+        <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+            <h3 className="text-lg font-bold text-slate-800">Recent Transactions</h3>
+            <Link href="/owner/financials" className="text-sm text-[#5b52f6] font-semibold hover:underline">View All</Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100">
+                  <th className="px-6 py-4 font-semibold">Tenant / Property</th>
+                  <th className="px-6 py-4 font-semibold">Date</th>
+                  <th className="px-6 py-4 font-semibold">Amount</th>
+                  <th className="px-6 py-4 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody className="text-sm divide-y divide-slate-50">
+                <tr className="hover:bg-slate-50 transition">
+                  <td className="px-6 py-4">
+                    <p className="font-semibold text-slate-900">Aarav Patel</p>
+                    <p className="text-xs text-slate-500">Trident Hostel, Room 101</p>
+                  </td>
+                  <td className="px-6 py-4 text-slate-600">Jul 22, 2026</td>
+                  <td className="px-6 py-4 text-slate-900 font-bold">₹ 15,000</td>
+                  <td className="px-6 py-4">
+                    <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-lg text-xs font-bold tracking-wide uppercase">Paid</span>
+                  </td>
+                </tr>
+                <tr className="hover:bg-slate-50 transition">
+                  <td className="px-6 py-4">
+                    <p className="font-semibold text-slate-900">Shibanga</p>
+                    <p className="text-xs text-slate-500">Trident Hostel, Room 302</p>
+                  </td>
+                  <td className="px-6 py-4 text-slate-600">Jul 20, 2026</td>
+                  <td className="px-6 py-4 text-slate-900 font-bold">₹ 15,000</td>
+                  <td className="px-6 py-4">
+                    <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-lg text-xs font-bold tracking-wide uppercase">Paid</span>
+                  </td>
+                </tr>
+                <tr className="hover:bg-slate-50 transition">
+                  <td className="px-6 py-4">
+                    <p className="font-semibold text-slate-900">Vikram Singh</p>
+                    <p className="text-xs text-slate-500">Sunshine Apts, Flat 4B</p>
+                  </td>
+                  <td className="px-6 py-4 text-slate-600">Jul 18, 2026</td>
+                  <td className="px-6 py-4 text-slate-900 font-bold">₹ 22,000</td>
+                  <td className="px-6 py-4">
+                    <span className="bg-amber-100 text-amber-700 px-3 py-1 rounded-lg text-xs font-bold tracking-wide uppercase">Pending</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Action Items / Alerts */}
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm">
+          <div className="p-6 border-b border-slate-100">
+            <h3 className="text-lg font-bold text-slate-800">Action Items</h3>
+          </div>
+          <div className="p-6 space-y-6">
+            
+            <div className="flex gap-4">
+              <div className="mt-1 bg-red-100 p-2.5 rounded-xl text-red-600 shrink-0">
+                <Wrench size={18} />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-900">Plumbing Issue</p>
+                <p className="text-xs text-slate-500 mt-1">Trident Hostel, Room 204 reported a severe pipe leak.</p>
+                <p className="text-xs text-slate-400 mt-1.5 flex items-center gap-1"><Clock size={12}/> Reported 2 hours ago</p>
+                <button className="mt-3 text-xs font-bold text-[#5b52f6] hover:underline">Assign Contractor</button>
+              </div>
+            </div>
+
+            <div className="flex gap-4 border-t border-slate-100 pt-6">
+              <div className="mt-1 bg-amber-100 p-2.5 rounded-xl text-amber-600 shrink-0">
+                <Building2 size={18} />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-900">Lease Expiring Soon</p>
+                <p className="text-xs text-slate-500 mt-1">Tenant in Sunshine Apts, Flat 1A lease expires in 15 days.</p>
+                <p className="text-xs text-slate-400 mt-1.5 flex items-center gap-1"><Clock size={12}/> Ends Aug 6, 2026</p>
+                <button className="mt-3 text-xs font-bold text-[#5b52f6] hover:underline">Send Renewal Notice</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
