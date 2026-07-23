@@ -31,6 +31,8 @@ const featuredProperties: Property[] = [
         rating: 4.8,
         reviewCount: 62,
 
+        ownerName: "Shibanga",
+
         amenities: [
             "Wi-Fi",
             "Parking",
@@ -83,6 +85,8 @@ const featuredProperties: Property[] = [
 
         rating: 4.9,
         reviewCount: 101,
+
+        ownerName: "Shibanga",
 
         amenities: [
             "Wi-Fi",
@@ -137,6 +141,8 @@ const featuredProperties: Property[] = [
         rating: 4.5,
         reviewCount: 88,
 
+        ownerName: "Shibanga",
+
         amenities: [
             "Wi-Fi",
             "Power Backup",
@@ -187,6 +193,8 @@ const featuredProperties: Property[] = [
 
         rating: 4.7,
         reviewCount: 43,
+
+        ownerName: "Shibanga",
 
         amenities: [
             "Wi-Fi",
@@ -241,6 +249,8 @@ const featuredProperties: Property[] = [
         rating: 4.3,
         reviewCount: 29,
 
+        ownerName: "Shibanga",
+
         amenities: [
             "Wi-Fi",
             "Laundry",
@@ -291,6 +301,8 @@ const featuredProperties: Property[] = [
 
         rating: 5.0,
         reviewCount: 143,
+
+        ownerName: "Shibanga",
 
         amenities: [
             "Wi-Fi",
