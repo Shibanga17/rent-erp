@@ -1,9 +1,34 @@
 import Link from 'next/link';
-import { CreditCard, AlertCircle, CheckCircle2, Clock, Wrench, ArrowRight } from 'lucide-react';
+import { CreditCard, AlertCircle, CheckCircle2, Clock, Wrench, ArrowRight, AlertTriangle } from 'lucide-react';
 
 export default function TenantDashboard() {
+  // In a real app, you would fetch this from your database to see if they finished onboarding
+  const isProfileComplete = false; 
+
   return (
     <div className="max-w-6xl mx-auto space-y-8">
+      
+      {/* Profile Completion Banner */}
+      {!isProfileComplete && (
+        <div className="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-100 p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-white rounded-full text-[#5b52f6] shadow-sm">
+              <AlertTriangle size={24} />
+            </div>
+            <div>
+              <h3 className="text-slate-900 font-bold">Your profile is 25% complete</h3>
+              <p className="text-sm text-slate-600 mt-0.5">Complete your profile to unlock seamless rent payments and maintenance requests.</p>
+            </div>
+          </div>
+          <Link 
+            href="/tenants/onboarding" 
+            className="shrink-0 bg-[#5b52f6] text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-600 transition shadow-sm"
+          >
+            Resume Profile
+          </Link>
+        </div>
+      )}
+
       {/* Top Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
@@ -30,7 +55,7 @@ export default function TenantDashboard() {
             </span>
             <span>Ends Dec 2026</span>
           </div>
-          <Link href="/tenant/lease" className="text-[#5b52f6] text-sm font-medium flex items-center gap-1 hover:underline">
+          <Link href="/tenants/lease" className="text-[#5b52f6] text-sm font-medium flex items-center gap-1 hover:underline">
             View Agreement <ArrowRight size={16} />
           </Link>
         </div>
@@ -47,7 +72,7 @@ export default function TenantDashboard() {
               <div className="text-sm text-slate-500">Open Request</div>
             </div>
           </div>
-          <Link href="/tenant/maintenance" className="block text-center w-full bg-slate-100 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-200 transition">
+          <Link href="/tenants/maintenance" className="block text-center w-full bg-slate-100 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-200 transition">
             Report Issue
           </Link>
         </div>
@@ -61,7 +86,7 @@ export default function TenantDashboard() {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm">
           <div className="p-6 border-b border-slate-100 flex justify-between items-center">
             <h3 className="text-lg font-bold text-slate-800">Recent Bills</h3>
-            <Link href="/tenant/payments" className="text-sm text-[#5b52f6] font-medium hover:underline">View All</Link>
+            <Link href="/tenants/payments" className="text-sm text-[#5b52f6] font-medium hover:underline">View All</Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
