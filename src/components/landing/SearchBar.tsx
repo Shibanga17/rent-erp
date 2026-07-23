@@ -1,23 +1,35 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function SearchBar() {
+    const router = useRouter();
+
     const [city, setCity] = useState("");
     const [propertyType, setPropertyType] = useState("");
     const [budget, setBudget] = useState("");
 
     const handleSearch = () => {
-        console.log({
-            city,
-            propertyType,
-            budget,
-        });
+        const params = new URLSearchParams();
 
-        // Later:
-        // router.push(
-        // `/properties?city=${city}&type=${propertyType}&budget=${budget}`
-        // );
+        if (city) {
+            params.set("city", city);
+        }
+
+        if (propertyType) {
+            params.set("type", propertyType);
+        }
+
+        if (budget) {
+            params.set("budget", budget);
+        }
+
+        router.push(`/properties?${params.toString()}`);
+    };
+
+    const handlePopularLocation = (selectedCity: string) => {
+        router.push(`/properties?city=${encodeURIComponent(selectedCity)}`);
     };
 
     return (
@@ -47,15 +59,15 @@ export default function SearchBar() {
                     >
                         <option value="">Select City</option>
 
-                        <option>Guwahati</option>
+                        <option value="Guwahati">Guwahati</option>
 
-                        <option>Shillong</option>
+                        <option value="Shillong">Shillong</option>
 
-                        <option>Aizawl</option>
+                        <option value="Aizawl">Aizawl</option>
 
-                        <option>Delhi</option>
+                        <option value="Delhi">Delhi</option>
 
-                        <option>Bangalore</option>
+                        <option value="Bangalore">Bangalore</option>
                     </select>
                 </div>
 
@@ -73,13 +85,13 @@ export default function SearchBar() {
                     >
                         <option value="">Any</option>
 
-                        <option>Apartment</option>
+                        <option value="Apartment">Apartment</option>
 
-                        <option>House</option>
+                        <option value="House">House</option>
 
-                        <option>PG</option>
+                        <option value="PG">PG</option>
 
-                        <option>Hostel</option>
+                        <option value="Hostel">Hostel</option>
                     </select>
                 </div>
 
@@ -105,7 +117,11 @@ export default function SearchBar() {
 
                         <option value="20000">₹20,000</option>
 
-                        <option value="30000">₹30,000+</option>
+                        <option value="30000">₹30,000</option>
+
+                        <option value="50000">₹50,000</option>
+
+                        <option value="100000">₹1,00,000</option>
                     </select>
                 </div>
 
@@ -139,6 +155,7 @@ export default function SearchBar() {
                     ].map((city) => (
                         <button
                             key={city}
+                            onClick={() => handlePopularLocation(city)}
                             className="rounded-full bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-violet-100 hover:text-violet-700"
                         >
                             {city}
