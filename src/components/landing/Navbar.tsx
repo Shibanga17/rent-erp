@@ -44,12 +44,12 @@ export default function Navbar() {
                         Browse
                     </Link>
 
-                    <Link
+                    {/*<Link
                         href="/owners"
                         className="font-medium text-slate-700 transition hover:text-violet-600"
                     >
                         For Owners
-                    </Link>
+                    </Link>*/}
 
                     <Link
                         href="/about"

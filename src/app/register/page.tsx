@@ -21,13 +21,13 @@ export default function RegisterPage() {
         className="hidden lg:flex flex-col justify-between w-1/2 text-white p-12 relative overflow-hidden bg-slate-900 bg-cover bg-center"
         style={{ backgroundImage: "linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.8)), url('/background.jpg')" }}
       >
-        {/* Top Logo */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-[#5b52f6] rounded-xl flex items-center justify-center text-white shadow-lg">
-            <Home size={22} />
-          </div>
-          <span className="text-2xl font-bold tracking-tight">RentERP</span>
-        </div>
+{/* Top Logo */}
+<Link href="/" className="flex items-center gap-3 w-fit">
+  <div className="w-10 h-10 bg-[#5b52f6] rounded-xl flex items-center justify-center text-white shadow-lg">
+    <Home size={22} />
+  </div>
+  <span className="text-2xl font-bold tracking-tight">RentERP</span>
+</Link>
 
         {/* Center Tagline with Blue Vertical Line Accent */}
         <div className="my-auto pl-5 border-l-[3px] border-[#5b52f6] space-y-2">

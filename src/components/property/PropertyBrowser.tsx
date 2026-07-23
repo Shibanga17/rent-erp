@@ -1,24 +1,33 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import featuredProperties from "@/data/featuredProperties";
 
+import PropertySearch from "./PropertySearch";
 import PropertyFilters from "./PropertyFilters";
 import PropertyGrid from "./PropertyGrid";
-import PropertySearch from "./PropertySearch";
 
 export default function PropertyBrowser() {
 
+    const searchParams = useSearchParams();
+
     const [search, setSearch] = useState("");
 
-    const [city, setCity] = useState("");
+    const [city, setCity] = useState(
+        searchParams.get("city") ?? ""
+    );
 
-    const [propertyType, setPropertyType] = useState("");
+    const [propertyType, setPropertyType] = useState(
+        searchParams.get("type") ?? ""
+    );
 
     const [minRent, setMinRent] = useState("");
 
-    const [maxRent, setMaxRent] = useState("");
+    const [maxRent, setMaxRent] = useState(
+        searchParams.get("budget") ?? ""
+    );
 
     const [bedrooms, setBedrooms] = useState("");
 
@@ -26,39 +35,44 @@ export default function PropertyBrowser() {
 
         return featuredProperties.filter((property) => {
 
-            const searchMatch =
-                search === "" ||
-                property.title.toLowerCase().includes(search.toLowerCase()) ||
-                property.city.toLowerCase().includes(search.toLowerCase()) ||
-                property.address.toLowerCase().includes(search.toLowerCase());
+            const matchesSearch =
+                property.title
+                    .toLowerCase()
+                    .includes(search.toLowerCase()) ||
+                property.city
+                    .toLowerCase()
+                    .includes(search.toLowerCase()) ||
+                property.address
+                    .toLowerCase()
+                    .includes(search.toLowerCase());
 
-            const cityMatch =
+            const matchesCity =
                 city === "" ||
-                property.city.toLowerCase().includes(city.toLowerCase());
+                property.city === city;
 
-            const propertyTypeMatch =
+            const matchesType =
                 propertyType === "" ||
                 property.propertyType === propertyType;
 
-            const minRentMatch =
+            const matchesMinRent =
                 minRent === "" ||
                 property.rent >= Number(minRent);
 
-            const maxRentMatch =
+            const matchesMaxRent =
                 maxRent === "" ||
                 property.rent <= Number(maxRent);
 
-            const bedroomMatch =
+            const matchesBedrooms =
                 bedrooms === "" ||
                 property.bedrooms >= Number(bedrooms);
 
             return (
-                searchMatch &&
-                cityMatch &&
-                propertyTypeMatch &&
-                minRentMatch &&
-                maxRentMatch &&
-                bedroomMatch
+                matchesSearch &&
+                matchesCity &&
+                matchesType &&
+                matchesMinRent &&
+                matchesMaxRent &&
+                matchesBedrooms
             );
 
         });
@@ -72,88 +86,37 @@ export default function PropertyBrowser() {
         bedrooms,
     ]);
 
-    function resetFilters() {
-
-        setSearch("");
-
-        setCity("");
-
-        setPropertyType("");
-
-        setMinRent("");
-
-        setMaxRent("");
-
-        setBedrooms("");
-
-    }
-
     return (
 
-        <section className="bg-slate-50 py-16">
+        <section className="mx-auto max-w-7xl px-6 py-12">
 
-            <div className="mx-auto max-w-7xl px-6">
+            <PropertySearch
+                search={search}
+                onSearchChange={setSearch}
+            />
 
-                <div className="mb-10">
+            <PropertyFilters
+                city={city}
+                propertyType={propertyType}
+                minRent={minRent}
+                maxRent={maxRent}
+                bedrooms={bedrooms}
+                onCityChange={setCity}
+                onPropertyTypeChange={setPropertyType}
+                onMinRentChange={setMinRent}
+                onMaxRentChange={setMaxRent}
+                onBedroomsChange={setBedrooms}
+            />
 
-                    <h1 className="text-4xl font-bold text-slate-900">
-                        Browse Properties
-                    </h1>
+            <PropertyGrid
+                properties={filteredProperties}
+            />
 
-                    <p className="mt-3 text-slate-600">
-                        Search verified rental properties across India.
-                    </p>
+        </section>
 
-                </div>
+    );
 
-                <div className="mb-8">
-
-                    <PropertySearch
-                        onSearch={setSearch}
-                    />
-
-                </div>
-
-                <PropertyFilters
-
-                    city={city}
-                    propertyType={propertyType}
-                    minRent={minRent}
-                    maxRent={maxRent}
-                    bedrooms={bedrooms}
-
-                    onCityChange={setCity}
-                    onPropertyTypeChange={setPropertyType}
-                    onMinRentChange={setMinRent}
-                    onMaxRentChange={setMaxRent}
-                    onBedroomsChange={setBedrooms}
-
-                    onReset={resetFilters}
-
-                />
-
-                <div className="mt-8 flex items-center justify-between">
-
-                    <p className="text-slate-600">
-
-                        <span className="font-bold text-slate-900">
-                            {filteredProperties.length}
-                        </span>{" "}
-                        properties found
-
-                    </p>
-
-                </div>
-
-                <div className="mt-8">
-
-                    <PropertyGrid
-                        properties={filteredProperties}
-                    />
-
-                </div>
-
-            </div>
+}
 
             {/*
             ==========================================================
@@ -192,8 +155,3 @@ export default function PropertyBrowser() {
             ==========================================================
             */}
 
-        </section>
-
-    );
-
-}
