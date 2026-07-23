@@ -1,0 +1,246 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { 
+  Building2, 
+  MapPin, 
+  Image as ImageIcon, 
+  ArrowLeft, 
+  UploadCloud,
+  BedDouble,
+  Users
+} from 'lucide-react';
+
+export default function AddPropertyPage() {
+  const [propertyType, setPropertyType] = useState('hostel');
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      {/* Page Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center gap-4">
+          <Link href="/owner/properties" className="p-2 bg-white border border-slate-200 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition shadow-sm">
+            <ArrowLeft size={20} />
+          </Link>
+          <div>
+            <h2 className="text-2xl font-bold text-slate-800">Add New Property</h2>
+            <p className="text-sm text-slate-500 mt-1">Enter the complete details of your unit to list it for tenants.</p>
+          </div>
+        </div>
+        <div className="flex gap-3">
+          <Link href="/owner/properties" className="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition shadow-sm">
+            Cancel
+          </Link>
+          <button className="px-5 py-2.5 bg-[#5b52f6] text-white rounded-xl text-sm font-bold hover:bg-indigo-600 transition shadow-md shadow-indigo-200">
+            Save Property
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left Column - Main Form */}
+        <div className="lg:col-span-2 space-y-6">
+          
+          {/* 1. Basic Details Section */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <Building2 className="text-slate-700" size={20} />
+              <h3 className="text-lg font-bold text-slate-800">Basic Details</h3>
+            </div>
+            <div className="p-6 md:p-8 space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Property Name <span className="text-red-500">*</span></label>
+                <input type="text" placeholder="e.g. Trident Hostel" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Property Type <span className="text-red-500">*</span></label>
+                  <select 
+                    value={propertyType}
+                    onChange={(e) => setPropertyType(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700"
+                  >
+                    <option value="hostel">Hostel / PG</option>
+                    <option value="apartment">Apartment</option>
+                    <option value="house">Independent House</option>
+                    <option value="commercial">Commercial</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Current Status <span className="text-red-500">*</span></label>
+                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                    <option value="Available">Available</option>
+                    <option value="Occupied">Occupied</option>
+                    <option value="Under maintenance">Under Maintenance</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Available From</label>
+                  <input type="date" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Description (Optional)</label>
+                  <input type="text" placeholder="Briefly describe the property..." className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Property Specifications */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <BedDouble className="text-slate-700" size={20} />
+              <h3 className="text-lg font-bold text-slate-800">Specifications</h3>
+            </div>
+            <div className="p-6 md:p-8">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bedrooms</label>
+                  <input type="number" min="0" placeholder="e.g. 2" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bathrooms</label>
+                  <input type="number" min="0" placeholder="e.g. 2" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Kitchen</label>
+                  <input type="number" min="0" placeholder="e.g. 1" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Size (Sq. Feet)</label>
+                  <input type="number" min="0" placeholder="e.g. 1200" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Floor Location</label>
+                  <input type="text" placeholder="e.g. Ground, 4th" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Furnishing</label>
+                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                    <option value="furnished">Fully Furnished</option>
+                    <option value="semi">Semi-Furnished</option>
+                    <option value="not">Unfurnished</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Tenant Preferences */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <Users className="text-slate-700" size={20} />
+              <h3 className="text-lg font-bold text-slate-800">Tenant Preferences</h3>
+            </div>
+            <div className="p-6 md:p-8 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Preferred Tenant Type</label>
+                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                    <option value="Any">Any</option>
+                    <option value="Bachelors">Bachelors</option>
+                    <option value="Bachelorettes">Bachelorettes</option>
+                    <option value="Family">Family</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Preferred Occupation</label>
+                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                    <option value="Any">Any</option>
+                    <option value="Student">Student</option>
+                    <option value="Employed">Employed</option>
+                    <option value="Self_employed">Self Employed</option>
+                    <option value="Unemployed">Unemployed</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Location Section */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <MapPin className="text-slate-700" size={20} />
+              <h3 className="text-lg font-bold text-slate-800">Location</h3>
+            </div>
+            <div className="p-6 md:p-8 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Street Address <span className="text-red-500">*</span></label>
+                  <input type="text" placeholder="123 Main Street" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">City <span className="text-red-500">*</span></label>
+                  <input type="text" placeholder="City" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">State <span className="text-red-500">*</span></label>
+                  <input type="text" placeholder="State" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">PIN Code <span className="text-red-500">*</span></label>
+                  <input type="text" placeholder="e.g. 110001" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Right Column - Media & Amenities */}
+        <div className="space-y-6">
+          
+          {/* Photos Section */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <ImageIcon className="text-slate-700" size={20} />
+              <h3 className="text-lg font-bold text-slate-800">Media</h3>
+            </div>
+            <div className="p-6">
+              <div className="border-2 border-dashed border-slate-200 rounded-2xl p-8 flex flex-col items-center justify-center text-center hover:bg-slate-50 hover:border-[#5b52f6]/50 transition cursor-pointer group">
+                <div className="w-14 h-14 bg-indigo-50 text-[#5b52f6] rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <UploadCloud size={28} />
+                </div>
+                <h4 className="font-bold text-slate-800 text-sm">Upload Photos</h4>
+                <p className="text-xs text-slate-500 mt-1">Drag and drop exterior and interior photos here</p>
+                <button className="mt-4 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200 transition">
+                  Browse Files
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Amenities & Features Status */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+              <h3 className="text-lg font-bold text-slate-800">Features & Amenities</h3>
+            </div>
+            <div className="p-6 space-y-4">
+              {[
+                'Parking Available', 
+                'Balcony Attached', 
+                'Pets Allowed', 
+                'WiFi Included', 
+                'Power Backup', 
+                'CCTV Security'
+              ].map((amenity, idx) => (
+                <label key={idx} className="flex items-center gap-3 cursor-pointer group">
+                  <div className="relative flex items-center justify-center">
+                    <input type="checkbox" className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded focus:ring-0 checked:bg-[#5b52f6] checked:border-[#5b52f6] transition-all cursor-pointer" />
+                    <div className="absolute text-white opacity-0 peer-checked:opacity-100 pointer-events-none">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                  </div>
+                  <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition">{amenity}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

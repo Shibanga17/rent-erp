@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Bell, Search, Plus } from 'lucide-react';
 
 export default function OwnerHeader() {
@@ -15,9 +16,13 @@ export default function OwnerHeader() {
           />
         </div>
         
-        <button className="hidden md:flex items-center gap-2 bg-[#5b52f6] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-600 transition shadow-sm">
+        {/* Updated: Converted button to Link */}
+        <Link 
+          href="/owner/properties/add" 
+          className="hidden md:flex items-center gap-2 bg-[#5b52f6] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-600 transition shadow-sm"
+        >
           <Plus size={16} /> Add Property
-        </button>
+        </Link>
 
         <button className="relative p-2 text-slate-400 hover:text-slate-600 transition">
           <Bell size={22} />
