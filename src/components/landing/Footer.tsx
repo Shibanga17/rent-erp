@@ -6,6 +6,7 @@ import {
     MapPin,
     Phone,
     ExternalLink,
+    FolderGit2,
 } from "lucide-react";
 
 export default function Footer() {
@@ -59,7 +60,7 @@ export default function Footer() {
     </SocialIcon>
 
     <SocialIcon>
-        <Globe size={18} />
+        <FolderGit2 size={18} />
     </SocialIcon>
 
     <SocialIcon>
