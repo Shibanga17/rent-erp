@@ -62,7 +62,7 @@ export default function PropertyFilters({
                         value={city}
                         onChange={(e) => onCityChange(e.target.value)}
                         placeholder="Enter city"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
                     />
 
                 </div>
@@ -78,7 +78,7 @@ export default function PropertyFilters({
                     <select
                         value={propertyType}
                         onChange={(e) => onPropertyTypeChange(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
                     >
                         <option value="">All</option>
                         <option value="Apartment">Apartment</option>
@@ -102,7 +102,7 @@ export default function PropertyFilters({
                         value={minRent}
                         onChange={(e) => onMinRentChange(e.target.value)}
                         placeholder="₹0"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
                     />
 
                 </div>
@@ -120,7 +120,7 @@ export default function PropertyFilters({
                         value={maxRent}
                         onChange={(e) => onMaxRentChange(e.target.value)}
                         placeholder="₹50000"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
                     />
 
                 </div>
@@ -136,7 +136,7 @@ export default function PropertyFilters({
                     <select
                         value={bedrooms}
                         onChange={(e) => onBedroomsChange(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
                     >
                         <option value="">Any</option>
                         <option value="1">1 BHK</option>
