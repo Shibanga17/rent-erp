@@ -7,7 +7,7 @@ export default function Hero() {
             className="relative flex min-h-[90vh] items-center bg-cover bg-center"
             style={{
                 backgroundImage:
-                    "url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2073&auto=format&fit=crop')",
+                    "url('/hero.avif')",
             }}
         >
             {/* Overlay */}
