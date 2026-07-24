@@ -88,25 +88,31 @@ export default function PropertyBrowser() {
 
     return (
 
-        <section className="mx-auto max-w-7xl px-6 py-12">
+        <section className="mx-auto max-w-7xl px-6 py-12 space-y-6">
 
-            <PropertySearch
-                search={search}
-                onSearchChange={setSearch}
-            />
+<PropertySearch
+    onSearch={setSearch}
+/>
 
-            <PropertyFilters
-                city={city}
-                propertyType={propertyType}
-                minRent={minRent}
-                maxRent={maxRent}
-                bedrooms={bedrooms}
-                onCityChange={setCity}
-                onPropertyTypeChange={setPropertyType}
-                onMinRentChange={setMinRent}
-                onMaxRentChange={setMaxRent}
-                onBedroomsChange={setBedrooms}
-            />
+ <PropertyFilters
+    city={city}
+    propertyType={propertyType}
+    minRent={minRent}
+    maxRent={maxRent}
+    bedrooms={bedrooms}
+    onCityChange={setCity}
+    onPropertyTypeChange={setPropertyType}
+    onMinRentChange={setMinRent}
+    onMaxRentChange={setMaxRent}
+    onBedroomsChange={setBedrooms}
+    onReset={() => {
+        setCity("");
+        setPropertyType("");
+        setMinRent("");
+        setMaxRent("");
+        setBedrooms("");
+    }}
+/>
 
             <PropertyGrid
                 properties={filteredProperties}
