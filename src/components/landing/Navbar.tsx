@@ -1,70 +1,67 @@
 "use client";
 
 import Link from "next/link";
-import { Home } from 'lucide-react';
-
+import { Home } from "lucide-react";
 
 export default function Navbar() {
     return (
-        <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-md">
-            <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
+        <header className="sticky top-0 z-50 border-b border-white/10 bg-gradient-to-b from-violet-800 via-violet-700 to-indigo-600 shadow-lg">
+
+            {/* Decorative blobs */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="absolute -left-20 -top-20 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+                <div className="absolute -right-20 top-10 h-80 w-80 rounded-full bg-indigo-300/10 blur-3xl" />
+            </div>
+
+            <div className="relative mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
 
                 {/* Logo */}
                 <Link
                     href="/"
                     className="flex items-center gap-3"
                 >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-lg font-bold text-white shadow-lg">
-                        <Home size={22} />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-violet-700 shadow-lg">
+                        <Home size={20} />
                     </div>
 
-                      
-
                     <div>
-                        <h1 className="text-xl font-bold text-slate-900">
+                        <h1 className="text-xl font-bold tracking-tight text-white">
                             RentERP
                         </h1>
 
-                        <p className="text-xs text-slate-500">
-                            Property Management
+                        <p className="text-xs text-violet-100">
+                            Property Management System
                         </p>
                     </div>
                 </Link>
 
                 {/* Navigation */}
-                <nav className="hidden items-center gap-10 md:flex">
+                <nav className="hidden items-center gap-2 md:flex">
 
                     <Link
                         href="/"
-                        className="font-medium text-slate-700 transition hover:text-violet-600"
+                        className="rounded-lg bg-white/15 px-4 py-2 font-medium text-white transition hover:bg-white/25"
                     >
                         Home
                     </Link>
 
                     <Link
                         href="/properties"
-                        className="font-medium text-slate-700 transition hover:text-violet-600"
+                        className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
                     >
                         Browse
                     </Link>
 
-                    {/*<Link
-                        href="/owners"
-                        className="font-medium text-slate-700 transition hover:text-violet-600"
-                    >
-                        For Owners
-                    </Link>*/}
-
                     <Link
                         href="/about"
-                        className="font-medium text-slate-700 transition hover:text-violet-600"
+                        className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
                     >
                         About
                     </Link>
 
                     <Link
                         href="/contact"
-                        className="font-medium text-slate-700 transition hover:text-violet-600"
+                        className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
                     >
                         Contact
                     </Link>
@@ -72,32 +69,32 @@ export default function Navbar() {
                 </nav>
 
                 {/* Right Buttons */}
-                <div className="hidden items-center gap-4 md:flex">
+                <div className="hidden items-center gap-3 md:flex">
 
                     <Link
                         href="/login"
-                        className="font-medium text-slate-700 transition hover:text-violet-600"
+                        className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
                     >
                         Login
                     </Link>
 
                     <Link
                         href="/register"
-                        className="rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white shadow-lg transition hover:bg-violet-700"
+                        className="rounded-lg bg-white px-4 py-2 font-semibold text-violet-700 shadow-md transition hover:bg-violet-50"
                     >
                         Register
                     </Link>
 
                 </div>
 
-                {/* Mobile Menu Button */}
+                {/* Mobile Menu */}
                 <button
-                    className="rounded-lg border border-slate-300 p-2 transition hover:bg-slate-100 md:hidden"
+                    className="rounded-lg p-2 text-white transition hover:bg-white/10 md:hidden"
                     aria-label="Open Menu"
                 >
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        className="h-6 w-6 text-slate-700"
+                        className="h-6 w-6"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -112,6 +109,7 @@ export default function Navbar() {
                 </button>
 
             </div>
+
         </header>
     );
 }
