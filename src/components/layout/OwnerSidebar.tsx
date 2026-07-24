@@ -24,7 +24,7 @@ export default function OwnerSidebar() {
   ];
 
   return (
-   <aside className="w-72 bg-[#0b0f19] text-slate-400 flex flex-col h-screen shrink-0 relative z-20">
+    <aside className="w-72 bg-[#0b0f19] text-slate-400 flex flex-col h-screen shrink-0 border-r border-white/5 relative z-20">
       
       {/* Top Logo Area */}
       <div className="h-24 flex items-center px-8 shrink-0">
@@ -36,8 +36,8 @@ export default function OwnerSidebar() {
         </div>
       </div>
 
-      {/* Navigation Links - Changed px-4 to pl-4 so items can touch the right edge */}
-      <nav className="flex-1 pl-4 py-4 space-y-2 overflow-y-auto">
+      {/* Navigation Links with Scrollbar Hidden */}
+      <nav className="flex-1 pl-4 py-4 space-y-2 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         {menuItems.map((item) => {
           // Keep active state true for sub-routes as well (like /owner/properties/add)
           const isActive = pathname === item.href || (item.href !== '/owner' && pathname.startsWith(item.href));
