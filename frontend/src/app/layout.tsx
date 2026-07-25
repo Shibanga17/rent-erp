@@ -1,4 +1,5 @@
 import './globals.css';
+import { AuthProvider } from "@/context/AuthContext";
 
 export const metadata = {
   title: 'Rent ERP System',
@@ -13,7 +14,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="bg-gray-50 text-gray-900">
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

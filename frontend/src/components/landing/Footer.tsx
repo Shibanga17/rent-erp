@@ -104,35 +104,7 @@ export default function Footer() {
 
                     </div>
 
-                    {/* Platform */}
-
-                    <div>
-
-                        <h3 className="text-lg font-semibold text-white">
-                            Platform
-                        </h3>
-
-                        <FooterLink href="/login">
-                            Login
-                        </FooterLink>
-
-                        <FooterLink href="/ownerDashboard">
-                            Owner Dashboard
-                        </FooterLink>
-
-                        <FooterLink href="/tenantDashboard">
-                            Tenant Dashboard
-                        </FooterLink>
-
-                        <FooterLink href="/maintenance">
-                            Maintenance
-                        </FooterLink>
-
-                        <FooterLink href="/leases">
-                            Leases
-                        </FooterLink>
-
-                    </div>
+                    
 
                     {/* Contact */}
 

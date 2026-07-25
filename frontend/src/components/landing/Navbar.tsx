@@ -1,9 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Home } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Navbar() {
+    const router = useRouter();
+
+    const {
+        isAuthenticated,
+        user,
+        logout,
+    } = useAuth();
+
+    function handleLogout() {
+        logout();
+        router.push("/");
+    }
+
     return (
         <header className="sticky top-0 z-50 border-b border-white/10 bg-gradient-to-b from-violet-800 via-violet-700 to-indigo-600 shadow-lg">
 
@@ -71,19 +86,43 @@ export default function Navbar() {
                 {/* Right Buttons */}
                 <div className="hidden items-center gap-3 md:flex">
 
-                    <Link
-                        href="/login"
-                        className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
-                    >
-                        Login
-                    </Link>
+                    {!isAuthenticated ? (
+                        <>
+                            <Link
+                                href="/login"
+                                className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
+                            >
+                                Login
+                            </Link>
 
-                    <Link
-                        href="/register"
-                        className="rounded-lg bg-white px-4 py-2 font-semibold text-violet-700 shadow-md transition hover:bg-violet-50"
-                    >
-                        Register
-                    </Link>
+                            <Link
+                                href="/register"
+                                className="rounded-lg bg-white px-4 py-2 font-semibold text-violet-700 shadow-md transition hover:bg-violet-50"
+                            >
+                                Register
+                            </Link>
+                        </>
+                    ) : (
+                        <>
+                            <Link
+                                href={
+                                    user?.role === "OWNER"
+                                        ? "/owner/dashboard"
+                                        : "/dashboard"
+                                }
+                                className="rounded-lg bg-white px-4 py-2 font-semibold text-violet-700 shadow-md transition hover:bg-violet-50"
+                            >
+                                Dashboard
+                            </Link>
+
+                            <button
+                                onClick={handleLogout}
+                                className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
+                            >
+                                Logout
+                            </button>
+                        </>
+                    )}
 
                 </div>
 
