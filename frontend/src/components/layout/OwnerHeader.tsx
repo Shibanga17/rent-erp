@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Bell, Search, Plus } from 'lucide-react';
+import { Bell, Search, Plus, Users } from 'lucide-react';
 
 export default function OwnerHeader() {
   return (
@@ -16,7 +16,15 @@ export default function OwnerHeader() {
           />
         </div>
         
-        {/* Updated: Converted button to Link */}
+        {/* NEW: Add Tenant Button (Secondary Style) */}
+        <Link 
+          href="/owner/tenants/add" 
+          className="hidden md:flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition shadow-sm"
+        >
+          <Users size={16} /> Add Tenant
+        </Link>
+
+        {/* EXISTING: Add Property Button (Primary Style) */}
         <Link 
           href="/owner/properties/add" 
           className="hidden md:flex items-center gap-2 bg-[#5b52f6] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-600 transition shadow-sm"

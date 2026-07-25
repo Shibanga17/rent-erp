@@ -8,7 +8,8 @@ import {
   ArrowLeft, 
   UploadCloud,
   BedDouble,
-  Users
+  Users,
+  IndianRupee 
 } from 'lucide-react';
 
 export default function AddPropertyPage() {
@@ -128,7 +129,56 @@ export default function AddPropertyPage() {
             </div>
           </div>
 
-          {/* 3. Tenant Preferences */}
+          {/* 3. Rent & Bills Section */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <IndianRupee className="text-slate-700" size={20} />
+              <h3 className="text-lg font-bold text-slate-800">Rent & Applicable Bills</h3>
+            </div>
+            <div className="p-6 md:p-8 space-y-8">
+              
+              {/* Rent Input */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Monthly Rent <span className="text-red-500">*</span></label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <span className="text-slate-500 font-bold">₹</span>
+                  </div>
+                  <input type="number" min="0" placeholder="e.g. 15000" className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 font-medium" />
+                </div>
+              </div>
+
+              {/* Additional Bills Checkboxes */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-3">Additional Bills (To be charged separately)</label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {[
+                    'Electricity', 
+                    'Water', 
+                    'Maintenance', 
+                    'Internet / WiFi', 
+                    'Gas / Cylinder',
+                    'Garbage Collection',
+                    'Parking' // Added Parking here
+                  ].map((bill, idx) => (
+                    <label key={idx} className="flex items-center gap-3 cursor-pointer group bg-slate-50 p-3 rounded-xl border border-slate-100 hover:border-[#5b52f6]/30 transition">
+                      <div className="relative flex items-center justify-center">
+                        <input type="checkbox" className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded focus:ring-0 checked:bg-[#5b52f6] checked:border-[#5b52f6] transition-all cursor-pointer" />
+                        <div className="absolute text-white opacity-0 peer-checked:opacity-100 pointer-events-none">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </div>
+                      </div>
+                      <span className="text-sm font-semibold text-slate-700 group-hover:text-slate-900 transition">{bill}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-500 mt-3">Select the bills that apply. You can set the specific amounts for these when billing the tenant.</p>
+              </div>
+
+            </div>
+          </div>
+
+          {/* 4. Tenant Preferences */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <Users className="text-slate-700" size={20} />
@@ -160,7 +210,7 @@ export default function AddPropertyPage() {
             </div>
           </div>
 
-          {/* 4. Location Section */}
+          {/* 5. Location Section */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <MapPin className="text-slate-700" size={20} />

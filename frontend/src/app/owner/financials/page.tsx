@@ -1,145 +1,145 @@
 'use client';
-import { useState } from 'react';
-import { IndianRupee, ArrowUpRight, ArrowDownRight, Download, BellRing } from 'lucide-react';
+import { Bell, CheckCircle2, AlertCircle, Download, FileText } from 'lucide-react';
 
-export default function FinancialsPage() {
-  const [activeTab, setActiveTab] = useState('ALL');
-
-  // Updated to track tenant collections instead of general income/expense
-  const allCollections = [
-    { id: 1, tenant: 'Aarav Patel', unit: 'Trident 101', desc: 'July Rent', category: 'RENT', date: 'Jul 01, 2026', amount: '₹ 15,000', status: 'Paid' },
-    { id: 2, tenant: 'Shibanga', unit: 'Trident 302', desc: 'July Rent', category: 'RENT', date: 'Jul 01, 2026', amount: '₹ 15,000', status: 'Paid' },
-    { id: 3, tenant: 'Vikram Singh', unit: 'Sunshine 4B', desc: 'August Rent', category: 'RENT', date: 'Aug 01, 2026', amount: '₹ 22,000', status: 'Pending' },
-    { id: 4, tenant: 'Priya Sharma', unit: 'Trident 205', desc: 'July Electricity', category: 'ELECTRICITY', date: 'Jul 10, 2026', amount: '₹ 1,240', status: 'Overdue' },
-    { id: 5, tenant: 'Amit Kumar', unit: 'Oakwood 5', desc: 'July Water', category: 'WATER', date: 'Jul 05, 2026', amount: '₹ 450', status: 'Paid' },
-    { id: 6, tenant: 'Rohan Sharma', unit: 'Trident 102', desc: 'July Electricity', category: 'ELECTRICITY', date: 'Jul 10, 2026', amount: '₹ 1,100', status: 'Pending' },
+export default function SimplifiedFinancialsPage() {
+  // Simplified mock data, sorted to always show pending/overdue at the top
+  const transactions = [
+    { 
+      id: 1, 
+      name: 'Vikram Singh', 
+      property: 'Sunrise Apts (Flat 4B)', 
+      amount: '₹ 22,000', 
+      type: 'August Rent', 
+      status: 'Needs Action', 
+      dateText: 'Due since Aug 1' 
+    },
+    { 
+      id: 2, 
+      name: 'Priya Sharma', 
+      property: 'Trident (Room 205)', 
+      amount: '₹ 1,240', 
+      type: 'July Electricity', 
+      status: 'Needs Action', 
+      dateText: 'Due since Jul 10' 
+    },
+    { 
+      id: 3, 
+      name: 'Aarav Patel', 
+      property: 'Trident (Room 101)', 
+      amount: '₹ 15,000', 
+      type: 'July Rent', 
+      status: 'Paid', 
+      dateText: 'Paid on Jul 1' 
+    },
+    { 
+      id: 4, 
+      name: 'Rahul Sharma', 
+      property: 'Sunrise Apts (Flat 4B)', 
+      amount: '₹ 22,000', 
+      type: 'July Rent', 
+      status: 'Paid', 
+      dateText: 'Paid on Jul 1' 
+    },
   ];
 
-  const tabs = ['ALL', 'RENT', 'ELECTRICITY', 'WATER'];
-
-  const filteredCollections = activeTab === 'ALL' 
-    ? allCollections 
-    : allCollections.filter(item => item.category === activeTab);
+  const pendingCount = transactions.filter(t => t.status === 'Needs Action').length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-12">
-      <div className="flex justify-between items-center mb-8">
-        <h2 className="text-2xl font-bold text-slate-800">Collections Overview</h2>
-        <button className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition shadow-sm">
-          <Download size={16} /> Export Report
+    <div className="max-w-4xl mx-auto space-y-8 pb-16">
+      
+      {/* 1. Page Header (Very Simple) */}
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h2 className="text-3xl font-extrabold text-slate-900">Payments & Collections</h2>
+          <p className="text-lg text-slate-500 mt-1">Manage your incoming rent easily.</p>
+        </div>
+        <button className="flex items-center gap-2 bg-white border-2 border-slate-200 text-slate-700 px-5 py-3 rounded-xl font-bold hover:bg-slate-50 transition shadow-sm">
+          <Download size={20} />
+          Download Statement
         </button>
       </div>
 
-      {/* Owner Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Total Expected (July)</h3>
-          <div className="text-3xl font-extrabold text-slate-900">₹ 8,15,000</div>
+      {/* 2. The "Focus Area" - What needs attention right now */}
+      <div className="bg-amber-50 rounded-3xl border-2 border-amber-200 shadow-sm p-8 text-center">
+        <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 text-amber-600 rounded-full mb-4">
+          <AlertCircle size={32} />
         </div>
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Total Collected</h3>
-          <div className="text-3xl font-extrabold text-emerald-600 flex items-center gap-2">
-            <ArrowUpRight size={24} /> ₹ 6,40,000
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Pending Dues</h3>
-          <div className="text-3xl font-extrabold text-amber-500 flex items-center gap-2">
-            <ArrowDownRight size={24} /> ₹ 1,75,000
-          </div>
+        <h3 className="text-2xl font-extrabold text-slate-900 mb-2">
+          You have {pendingCount} tenants who haven't paid yet.
+        </h3>
+        <p className="text-lg text-slate-600 mb-8">
+          Total pending amount is <strong className="text-amber-700 font-black text-xl">₹ 23,240</strong>.
+        </p>
+        
+        {/* The Magic One-Click Button */}
+        <button className="w-full sm:w-auto mx-auto flex items-center justify-center gap-3 bg-amber-500 text-white px-10 py-5 rounded-2xl text-xl font-bold hover:bg-amber-600 transition shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+          <Bell size={24} />
+          Send Reminder to All {pendingCount} Tenants
+        </button>
+      </div>
+
+      {/* 3. The Digital Passbook (Large, readable rows instead of a complex table) */}
+      <div>
+        <h3 className="text-xl font-bold text-slate-800 mb-4 px-2">Payment Details</h3>
+        
+        <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden flex flex-col divide-y-2 divide-slate-100">
+          
+          {transactions.map((transaction) => (
+            <div 
+              key={transaction.id} 
+              className={`p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 transition ${
+                transaction.status === 'Needs Action' ? 'bg-white' : 'bg-slate-50 opacity-90'
+              }`}
+            >
+              
+              {/* Left Side: Who and What */}
+              <div className="flex items-start gap-5">
+                {transaction.status === 'Needs Action' ? (
+                  <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-1">
+                    <AlertCircle size={24} />
+                  </div>
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-1">
+                    <CheckCircle2 size={24} />
+                  </div>
+                )}
+                
+                <div>
+                  <h4 className="text-2xl font-bold text-slate-900">{transaction.name}</h4>
+                  <p className="text-lg font-medium text-slate-600 mt-1">{transaction.type} • {transaction.property}</p>
+                  <p className={`text-base font-bold mt-2 ${
+                    transaction.status === 'Needs Action' ? 'text-amber-600' : 'text-slate-500'
+                  }`}>
+                    {transaction.dateText}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Side: Money and Actions */}
+              <div className="flex flex-col sm:items-end gap-4 border-t-2 border-slate-100 pt-6 sm:border-0 sm:pt-0">
+                <div className="text-3xl font-black text-slate-900">
+                  {transaction.amount}
+                </div>
+                
+                {transaction.status === 'Needs Action' ? (
+                  <button className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white border-2 border-amber-200 text-amber-700 px-6 py-3 rounded-xl text-lg font-bold hover:bg-amber-50 transition">
+                    <Bell size={20} />
+                    Remind Now
+                  </button>
+                ) : (
+                  <button className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white border-2 border-slate-200 text-slate-600 px-6 py-3 rounded-xl text-lg font-bold hover:bg-slate-50 transition">
+                    <FileText size={20} />
+                    View Receipt
+                  </button>
+                )}
+              </div>
+
+            </div>
+          ))}
+          
         </div>
       </div>
 
-      {/* Collections Table with Tab Navigation */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        
-        {/* Tab Navigation */}
-        <div className="flex border-b border-slate-200 bg-slate-50/50">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-6 py-4 text-sm font-semibold tracking-wider transition-colors border-r border-slate-200 ${
-                activeTab === tab 
-                  ? 'bg-white text-[#5b52f6] shadow-[inset_0_-2px_0_0_#5b52f6]' 
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-          <div className="flex-1 border-b border-slate-200 bg-slate-50/50"></div>
-        </div>
-        
-        {/* Filtered Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-white text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200">
-                <th className="px-6 py-4 font-semibold">Tenant & Unit</th>
-                <th className="px-6 py-4 font-semibold">Bill Details</th>
-                <th className="px-6 py-4 font-semibold">Due Date</th>
-                <th className="px-6 py-4 font-semibold">Amount</th>
-                <th className="px-6 py-4 font-semibold">Status</th>
-                <th className="px-6 py-4 font-semibold text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm divide-y divide-slate-100">
-              {filteredCollections.length > 0 ? (
-                filteredCollections.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition">
-                    <td className="px-6 py-4">
-                      <p className="font-semibold text-slate-900">{item.tenant}</p>
-                      <p className="text-xs text-slate-500">{item.unit}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-semibold text-slate-900">{item.desc}</p>
-                      <span className="inline-block mt-1 px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-bold uppercase tracking-wider">
-                        {item.category}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-slate-500">{item.date}</td>
-                    <td className="px-6 py-4 font-bold text-slate-900">
-                      {item.amount}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-3 py-1.5 rounded-lg text-[11px] uppercase tracking-wider font-bold ${
-                        item.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 
-                        item.status === 'Overdue' ? 'bg-red-100 text-red-700' :
-                        'bg-amber-100 text-amber-700'
-                      }`}>
-                        {item.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      {item.status === 'Paid' ? (
-                        <button 
-                          className="text-[#5b52f6] hover:bg-indigo-50 p-2 rounded-md transition inline-flex"
-                          title="Download Receipt"
-                        >
-                          <Download size={18} />
-                        </button>
-                      ) : (
-                        <button 
-                          className="bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 transition shadow-sm inline-flex items-center gap-1.5"
-                        >
-                          <BellRing size={14} /> Remind
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
-                    No {activeTab.toLowerCase()} records found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 }
