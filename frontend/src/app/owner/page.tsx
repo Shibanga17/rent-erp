@@ -1,13 +1,119 @@
-import { IndianRupee, Building2, Users, Wrench, ArrowUpRight, ArrowDownRight, Clock, AlertTriangle } from 'lucide-react';
-import Link from 'next/link';
+"use client";
+
+import {
+  IndianRupee,
+  Building2,
+  Users,
+  Wrench,
+  ArrowUpRight,
+  ArrowDownRight,
+  Clock,
+  AlertTriangle,
+} from "lucide-react";
+
+import Link from "next/link";
+
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import { useAuth } from "@/context/AuthContext";
+
+interface Property {
+  _id: string;
+  title: string;
+  propertyType: string;
+  status: string;
+  city: string;
+  state: string;
+  monthlyRent: number;
+}
 
 export default function OwnerDashboard() {
-  // Mock variable for checking profile status
-  const isProfileComplete = false;
+
+  const { user, token } = useAuth();
+
+const [properties, setProperties] = useState<Property[]>([]);
+const [loadingProperties, setLoadingProperties] =
+  useState(true);
+
+useEffect(() => {
+  loadProperties();
+}, []);
+
+async function loadProperties() {
+  if (!token) {
+    setLoadingProperties(false);
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/property/my`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to load properties.");
+    }
+
+    const data = await response.json();
+
+    setProperties(data);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setLoadingProperties(false);
+  }
+}
+
+const isProfileComplete =
+  user?.profileCompleted ?? false;
+
+const totalProperties = properties.length;
+
+const occupiedProperties = useMemo(
+  () =>
+    properties.filter(
+      (p) => p.status === "OCCUPIED"
+    ).length,
+  [properties]
+);
+
+const vacantProperties = useMemo(
+  () =>
+    properties.filter(
+      (p) => p.status === "AVAILABLE"
+    ).length,
+  [properties]
+);
+
+const expectedRevenue = useMemo(
+  () =>
+    properties.reduce(
+      (sum, property) =>
+        sum + property.monthlyRent,
+      0
+    ),
+  [properties]
+);
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-12">
-      
+      <div className="flex justify-end">
+  <Link
+    href="/owner/properties/new"
+    className="bg-[#5b52f6] hover:bg-[#4b43d9] text-white font-semibold px-5 py-3 rounded-xl transition"
+  >
+    + Add Property
+  </Link>
+</div>
       {/* Profile Completion Banner for Owners */}
       {!isProfileComplete && (
         <div className="bg-gradient-to-r from-slate-800 to-slate-700 p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm border border-slate-900">
@@ -41,9 +147,19 @@ export default function OwnerDashboard() {
               <ArrowUpRight size={14} /> 12.5%
             </span>
           </div>
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Monthly Revenue</h3>
-          <div className="text-3xl font-extrabold text-slate-900">₹ 2,45,000</div>
-          <p className="text-xs text-slate-400 mt-2">vs. last month (₹ 2,17,000)</p>
+<h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">
+  Expected Monthly Revenue
+</h3>
+
+<div className="text-3xl font-extrabold text-slate-900">
+  {loadingProperties
+  ? "--"
+  : `₹ ${expectedRevenue.toLocaleString()}`}
+</div>
+
+<p className="text-xs text-slate-400 mt-2">
+  Based on all active property listings
+</p>
         </div>
 
         {/* Properties Card */}
@@ -54,11 +170,22 @@ export default function OwnerDashboard() {
             </div>
           </div>
           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Properties</h3>
-          <div className="text-3xl font-extrabold text-slate-900">12</div>
-          <p className="text-xs text-slate-500 mt-2 font-medium flex gap-3">
-            <span className="text-emerald-600">10 Occupied</span>
-            <span className="text-amber-500">2 Vacant</span>
-          </p>
+          <div className="text-3xl font-extrabold text-slate-900">
+  {loadingProperties ? "--" : totalProperties}
+</div>
+<p className="text-xs text-slate-500 mt-2 font-medium flex gap-3">
+  <span className="text-emerald-600">
+    {loadingProperties
+  ? "--"
+  : occupiedProperties} Occupied
+  </span>
+
+  <span className="text-amber-500">
+    {loadingProperties
+  ? "--"
+  : vacantProperties} Vacant
+  </span>
+</p>
         </div>
 
         {/* Tenants Card */}
@@ -91,7 +218,27 @@ export default function OwnerDashboard() {
           <p className="text-xs text-slate-400 mt-2">Requires your attention</p>
         </div>
       </div>
+{!loadingProperties &&
+  totalProperties === 0 && (
+    <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6">
+      <h3 className="text-lg font-bold text-blue-900">
+        Welcome to RentERP!
+      </h3>
 
+      <p className="text-blue-700 mt-2">
+        You haven't added any properties yet.
+        Create your first property to start
+        managing tenants, leases and rent.
+      </p>
+
+      <Link
+        href="/owner/properties/new"
+        className="inline-block mt-5 bg-[#5b52f6] text-white px-5 py-3 rounded-xl font-semibold hover:bg-[#4b43d9]"
+      >
+        Add First Property
+      </Link>
+    </div>
+)}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Recent Financial Activity */}

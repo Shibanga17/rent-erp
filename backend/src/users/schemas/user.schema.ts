@@ -68,6 +68,11 @@ export class User {
   })
   phoneVerified: boolean;
 
+    @Prop({
+    default: false,
+    })
+    profileCompleted: boolean;
+
   @Prop({
     enum: UserStatus,
     default: UserStatus.ACTIVE,

@@ -1,30 +1,32 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL!;
-
-export interface ApiError {
-  message: string;
-}
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export async function api<T>(
-  endpoint: string,
-  options?: RequestInit,
+    endpoint: string,
+    options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options?.headers || {}),
-    },
-    ...options,
-  });
 
-  const data = await response.json();
+    const token =
+        typeof window !== "undefined"
+            ? localStorage.getItem("access_token")
+            : null;
 
-  if (!response.ok) {
-    throw new Error(
-      Array.isArray(data.message)
-        ? data.message[0]
-        : data.message || "Something went wrong.",
+    const response = await fetch(
+        `${API_URL}${endpoint}`,
+        {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(token && {
+                    Authorization: `Bearer ${token}`,
+                }),
+                ...(options.headers || {}),
+            },
+        },
     );
-  }
 
-  return data;
+    if (!response.ok) {
+        throw new Error(await response.text());
+    }
+
+    return response.json();
 }

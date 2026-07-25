@@ -1,8 +1,18 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
-import { Tenant, TenantSchema } from './schemas/tenant.schema';
 import { TenantService } from './tenant.service';
+import { TenantController } from './tenant.controller';
+
+import {
+  Tenant,
+  TenantSchema,
+} from './schemas/tenant.schema';
+
+import {
+  User,
+  UserSchema,
+} from '../users/schemas/user.schema';
 
 @Module({
   imports: [
@@ -11,8 +21,13 @@ import { TenantService } from './tenant.service';
         name: Tenant.name,
         schema: TenantSchema,
       },
+      {
+        name: User.name,
+        schema: UserSchema,
+      },
     ]),
   ],
+  controllers: [TenantController],
   providers: [TenantService],
   exports: [TenantService],
 })

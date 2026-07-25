@@ -1,5 +1,8 @@
 'use client';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { 
   Building2, 
@@ -13,10 +16,154 @@ import {
 } from 'lucide-react';
 
 export default function AddPropertyPage() {
-  const [propertyType, setPropertyType] = useState('hostel');
+  const router = useRouter();
+
+const { token } = useAuth();
+
+const [loading, setLoading] = useState(false);
+
+const [form, setForm] = useState({
+  title: "",
+  description: "",
+
+  propertyType: "Apartment",
+  status: "Available",
+  availableFrom: "",
+
+  monthlyRent: "",
+  securityDeposit: "",
+
+  preferredTenantType: "Any",
+  preferredOccupation: "Any",
+
+  address: "",
+  city: "",
+  state: "",
+  pincode: "",
+
+  bedrooms: "",
+  bathrooms: "",
+  kitchens: "",
+
+  sizeSqFt: "",
+  floor: "",
+  furnishing: "Unfurnished",
+
+  parking: false,
+  balcony: false,
+  petsAllowed: false,
+  wifiIncluded: false,
+  powerBackup: false,
+  cctv: false,
+
+  additionalBills: [] as string[],
+
+  amenities: [] as string[],
+  images: [] as string[],
+});
+
+function handleChange(
+  e: React.ChangeEvent<
+    HTMLInputElement |
+    HTMLSelectElement |
+    HTMLTextAreaElement
+  >
+) {
+  const { name, value, type } = e.target;
+
+  if (type === "checkbox") {
+    const checked = (e.target as HTMLInputElement).checked;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: checked,
+    }));
+
+    return;
+  }
+
+  setForm((prev) => ({
+    ...prev,
+    [name]: value,
+  }));
+}
+
+function toggleAdditionalBill(
+  bill: string,
+  checked: boolean,
+) {
+  setForm((prev) => ({
+    ...prev,
+    additionalBills: checked
+      ? [...prev.additionalBills, bill]
+      : prev.additionalBills.filter(
+          (b) => b !== bill
+        ),
+  }));
+}
+async function handleSubmit(
+    e: React.FormEvent<HTMLFormElement>,
+) {
+    e.preventDefault();
+
+    if (!token) {
+        alert("Please log in again.");
+        return;
+    }
+
+    setLoading(true);
+
+    try {
+        const response = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/property`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    ...form,
+
+                    monthlyRent: Number(form.monthlyRent),
+                    securityDeposit: Number(form.securityDeposit),
+
+                    bedrooms: Number(form.bedrooms),
+                    bathrooms: Number(form.bathrooms),
+                    kitchens: Number(form.kitchens),
+
+                    sizeSqFt: Number(form.sizeSqFt),
+                }),
+            },
+        );
+
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.message || "Failed to create property.");
+        }
+
+        alert("Property created successfully!");
+
+        router.push("/owner/properties");
+    } catch (err) {
+        console.error(err);
+
+        alert(
+            err instanceof Error
+                ? err.message
+                : "Something went wrong.",
+        );
+    } finally {
+        setLoading(false);
+    }
+}
+
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+    <form
+    onSubmit={handleSubmit}
+    className="max-w-5xl mx-auto space-y-6 pb-12"
+>
       {/* Page Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
@@ -32,9 +179,13 @@ export default function AddPropertyPage() {
           <Link href="/owner/properties" className="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition shadow-sm">
             Cancel
           </Link>
-          <button className="px-5 py-2.5 bg-[#5b52f6] text-white rounded-xl text-sm font-bold hover:bg-indigo-600 transition shadow-md shadow-indigo-200">
-            Save Property
-          </button>
+          <button
+    type="submit"
+    disabled={loading}
+    className="px-5 py-2.5 bg-[#5b52f6] text-white rounded-xl text-sm font-bold hover:bg-indigo-600 transition shadow-md shadow-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed"
+>
+    {loading ? "Saving..." : "Save Property"}
+</button>
         </div>
       </div>
 
@@ -51,15 +202,23 @@ export default function AddPropertyPage() {
             <div className="p-6 md:p-8 space-y-6">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Property Name <span className="text-red-500">*</span></label>
-                <input type="text" placeholder="e.g. Trident Hostel" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                <input
+  type="text"
+  name="title"
+  value={form.title}
+  onChange={handleChange}
+  placeholder="e.g. Trident Hostel"
+  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Property Type <span className="text-red-500">*</span></label>
-                  <select 
-                    value={propertyType}
-                    onChange={(e) => setPropertyType(e.target.value)}
+                  <select
+  name="propertyType"
+  value={form.propertyType}
+  onChange={handleChange}
                     className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700"
                   >
                     <option value="hostel">Hostel / PG</option>
@@ -70,7 +229,12 @@ export default function AddPropertyPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Current Status <span className="text-red-500">*</span></label>
-                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                  <select
+  name="status"
+  value={form.status}
+  onChange={handleChange}
+  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700"
+>
                     <option value="Available">Available</option>
                     <option value="Occupied">Occupied</option>
                     <option value="Under maintenance">Under Maintenance</option>
@@ -79,11 +243,24 @@ export default function AddPropertyPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Available From</label>
-                  <input type="date" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
+                  <input
+  type="date"
+  name="availableFrom"
+  value={form.availableFrom}
+  onChange={handleChange}
+  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Description (Optional)</label>
-                  <input type="text" placeholder="Briefly describe the property..." className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                 <input
+  type="text"
+  name="description"
+  value={form.description}
+  onChange={handleChange}
+  placeholder="Briefly describe the property..."
+  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
               </div>
             </div>
@@ -99,27 +276,71 @@ export default function AddPropertyPage() {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bedrooms</label>
-                  <input type="number" min="0" placeholder="e.g. 2" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="number"
+    name="bedrooms"
+    min="0"
+    value={form.bedrooms}
+    onChange={handleChange}
+    placeholder="e.g. 2"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bathrooms</label>
-                  <input type="number" min="0" placeholder="e.g. 2" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="number"
+    name="bathrooms"
+    min="0"
+    value={form.bathrooms}
+    onChange={handleChange}
+    placeholder="e.g. 2"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Kitchen</label>
-                  <input type="number" min="0" placeholder="e.g. 1" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="number"
+    name="kitchens"
+    min="0"
+    value={form.kitchens}
+    onChange={handleChange}
+    placeholder="e.g. 1"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Size (Sq. Feet)</label>
-                  <input type="number" min="0" placeholder="e.g. 1200" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="number"
+    name="sizeSqFt"
+    min="0"
+    value={form.sizeSqFt}
+    onChange={handleChange}
+    placeholder="e.g. 1200"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Floor Location</label>
-                  <input type="text" placeholder="e.g. Ground, 4th" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="text"
+    name="floor"
+    value={form.floor}
+    onChange={handleChange}
+    placeholder="e.g. Ground, 4th"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Furnishing</label>
-                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                  <select
+    name="furnishing"
+    value={form.furnishing}
+    onChange={handleChange}
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700"
+>
                     <option value="furnished">Fully Furnished</option>
                     <option value="semi">Semi-Furnished</option>
                     <option value="not">Unfurnished</option>
@@ -144,9 +365,39 @@ export default function AddPropertyPage() {
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <span className="text-slate-500 font-bold">₹</span>
                   </div>
-                  <input type="number" min="0" placeholder="e.g. 15000" className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 font-medium" />
+                  <input
+    type="number"
+    name="monthlyRent"
+    min="0"
+    value={form.monthlyRent}
+    onChange={handleChange}
+    placeholder="e.g. 15000"
+    className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 font-medium"
+/>
                 </div>
               </div>
+
+<div>
+    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+        Security Deposit
+    </label>
+
+    <div className="relative">
+        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <span className="text-slate-500 font-bold">₹</span>
+        </div>
+
+        <input
+            type="number"
+            name="securityDeposit"
+            min="0"
+            value={form.securityDeposit}
+            onChange={handleChange}
+            placeholder="e.g. 30000"
+            className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 font-medium"
+        />
+    </div>
+</div>
 
               {/* Additional Bills Checkboxes */}
               <div>
@@ -163,7 +414,17 @@ export default function AddPropertyPage() {
                   ].map((bill, idx) => (
                     <label key={idx} className="flex items-center gap-3 cursor-pointer group bg-slate-50 p-3 rounded-xl border border-slate-100 hover:border-[#5b52f6]/30 transition">
                       <div className="relative flex items-center justify-center">
-                        <input type="checkbox" className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded focus:ring-0 checked:bg-[#5b52f6] checked:border-[#5b52f6] transition-all cursor-pointer" />
+                        <input
+    type="checkbox"
+    checked={form.additionalBills.includes(bill)}
+    onChange={(e) =>
+        toggleAdditionalBill(
+            bill,
+            e.target.checked
+        )
+    }
+    className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded focus:ring-0 checked:bg-[#5b52f6] checked:border-[#5b52f6] transition-all cursor-pointer"
+/>
                         <div className="absolute text-white opacity-0 peer-checked:opacity-100 pointer-events-none">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         </div>
@@ -188,7 +449,12 @@ export default function AddPropertyPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Preferred Tenant Type</label>
-                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                  <select
+    name="preferredTenantType"
+    value={form.preferredTenantType}
+    onChange={handleChange}
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700"
+>
                     <option value="Any">Any</option>
                     <option value="Bachelors">Bachelors</option>
                     <option value="Bachelorettes">Bachelorettes</option>
@@ -197,7 +463,12 @@ export default function AddPropertyPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Preferred Occupation</label>
-                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                  <select
+    name="preferredOccupation"
+    value={form.preferredOccupation}
+    onChange={handleChange}
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700"
+>
                     <option value="Any">Any</option>
                     <option value="Student">Student</option>
                     <option value="Employed">Employed</option>
@@ -220,19 +491,47 @@ export default function AddPropertyPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Street Address <span className="text-red-500">*</span></label>
-                  <input type="text" placeholder="123 Main Street" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="text"
+    name="address"
+    value={form.address}
+    onChange={handleChange}
+    placeholder="123 Main Street"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">City <span className="text-red-500">*</span></label>
-                  <input type="text" placeholder="City" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="text"
+    name="city"
+    value={form.city}
+    onChange={handleChange}
+    placeholder="City"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">State <span className="text-red-500">*</span></label>
-                  <input type="text" placeholder="State" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="text"
+    name="state"
+    value={form.state}
+    onChange={handleChange}
+    placeholder="State"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">PIN Code <span className="text-red-500">*</span></label>
-                  <input type="text" placeholder="e.g. 110001" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input
+    type="text"
+    name="pincode"
+    value={form.pincode}
+    onChange={handleChange}
+    placeholder="e.g. 110001"
+    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50"
+/>
                 </div>
               </div>
             </div>
@@ -270,27 +569,55 @@ export default function AddPropertyPage() {
             </div>
             <div className="p-6 space-y-4">
               {[
-                'Parking Available', 
-                'Balcony Attached', 
-                'Pets Allowed', 
-                'WiFi Included', 
-                'Power Backup', 
-                'CCTV Security'
-              ].map((amenity, idx) => (
+    {
+        label: "Parking Available",
+        field: "parking",
+    },
+    {
+        label: "Balcony Attached",
+        field: "balcony",
+    },
+    {
+        label: "Pets Allowed",
+        field: "petsAllowed",
+    },
+    {
+        label: "WiFi Included",
+        field: "wifiIncluded",
+    },
+    {
+        label: "Power Backup",
+        field: "powerBackup",
+    },
+    {
+        label: "CCTV Security",
+        field: "cctv",
+    },
+].map((amenity, idx) => (
                 <label key={idx} className="flex items-center gap-3 cursor-pointer group">
                   <div className="relative flex items-center justify-center">
-                    <input type="checkbox" className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded focus:ring-0 checked:bg-[#5b52f6] checked:border-[#5b52f6] transition-all cursor-pointer" />
+                    <input
+    type="checkbox"
+    name={amenity.field}
+    checked={
+        form[
+            amenity.field as keyof typeof form
+        ] as boolean
+    }
+    onChange={handleChange}
+    className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded focus:ring-0 checked:bg-[#5b52f6] checked:border-[#5b52f6] transition-all cursor-pointer"
+/>
                     <div className="absolute text-white opacity-0 peer-checked:opacity-100 pointer-events-none">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     </div>
                   </div>
-                  <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition">{amenity}</span>
+                  <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition">{amenity.label}</span>
                 </label>
               ))}
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </form>
   );
 }

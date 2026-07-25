@@ -13,10 +13,12 @@ import { User } from "@/types/auth";
 interface AuthContextType {
   user: User | null;
   token: string | null;
+  loading: boolean;
   isAuthenticated: boolean;
 
-  login: (token: string, user: User) => void;
+  login: (token: string) => Promise<User>;
   logout: () => void;
+  refreshUser: () => Promise<User | null>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -27,24 +29,82 @@ export function AuthProvider({
   children: ReactNode;
 }) {
   const [user, setUser] = useState<User | null>(null);
+
   const [token, setToken] = useState<string | null>(null);
 
-  useEffect(() => {
-    const storedToken = localStorage.getItem("access_token");
-    const storedUser = localStorage.getItem("user");
+  const [loading, setLoading] = useState(true);
 
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+  async function refreshUser(): Promise<User | null> {
+    const storedToken = localStorage.getItem("access_token");
+
+    if (!storedToken) {
+      setToken(null);
+      setUser(null);
+      setLoading(false);
+      return null;
     }
+
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/users/me`,
+        {
+          headers: {
+            Authorization: `Bearer ${storedToken}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Authentication failed.");
+      }
+
+      const currentUser: User = await response.json();
+
+      setToken(storedToken);
+      setUser(currentUser);
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(currentUser)
+      );
+
+      return currentUser;
+    } catch {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
+
+      setToken(null);
+      setUser(null);
+
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    refreshUser();
   }, []);
 
-  function login(token: string, user: User) {
-    localStorage.setItem("access_token", token);
-    localStorage.setItem("user", JSON.stringify(user));
+  async function login(
+    token: string
+  ): Promise<User> {
+    localStorage.setItem(
+      "access_token",
+      token
+    );
 
     setToken(token);
-    setUser(user);
+
+    const currentUser = await refreshUser();
+
+    if (!currentUser) {
+      throw new Error(
+        "Unable to retrieve authenticated user."
+      );
+    }
+
+    return currentUser;
   }
 
   function logout() {
@@ -60,9 +120,11 @@ export function AuthProvider({
       value={{
         user,
         token,
-        isAuthenticated: !!token,
+        loading,
+        isAuthenticated: !!user,
         login,
         logout,
+        refreshUser,
       }}
     >
       {children}

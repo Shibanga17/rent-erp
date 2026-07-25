@@ -6,14 +6,11 @@ import Link from "next/link";
 import { Home } from "lucide-react";
 
 import { api } from "@/lib/api";
-import { LoginResponse } from "@/types/auth";
-
 import { useAuth } from "@/context/AuthContext";
-
-
 
 export default function LoginPage() {
   const router = useRouter();
+
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -22,17 +19,14 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  
-  
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     setError("");
+    setLoading(true);
 
     try {
-      setLoading(true);
-
-      const response = await api<LoginResponse>(
+      const response = await api<{ access_token: string }>(
         "/auth/login",
         {
           method: "POST",
@@ -43,13 +37,12 @@ export default function LoginPage() {
         }
       );
 
+      const currentUser = await login(response.access_token);
 
-      login(response.access_token, response.user);
-
-      if (response.user.role === "OWNER") {
-        router.push("/owner/dashboard");
+      if (currentUser.role === "OWNER") {
+        router.push("/owner");
       } else {
-        router.push("/dashboard");
+        router.push("/tenants");
       }
     } catch (err) {
       if (err instanceof Error) {
