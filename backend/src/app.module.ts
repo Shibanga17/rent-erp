@@ -10,6 +10,7 @@ import { UsersModule } from './users/users.module';
 import { OwnerModule } from './owner/owner.module';
 import { TenantModule } from './tenant/tenant.module';
 import { PropertyModule } from './property/property.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { PropertyModule } from './property/property.module';
       isGlobal: true,
     }),
     
+
     MongooseModule.forRoot(
       process.env.MONGO_URI!,
     ),
@@ -26,6 +28,7 @@ import { PropertyModule } from './property/property.module';
     OwnerModule,
     TenantModule,
     PropertyModule,
+    DashboardModule,
   ],
 
   controllers: [

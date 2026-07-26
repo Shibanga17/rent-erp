@@ -1,0 +1,37 @@
+import {
+    Controller,
+    Get,
+    Req,
+    UseGuards,
+} from "@nestjs/common";
+
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+
+import { DashboardService } from "./dashboard.service";
+
+import { PropertyService } from "../property/property.service";
+
+@Controller("dashboard")
+export class DashboardController {
+
+    constructor(
+
+        private dashboardService: DashboardService,
+        private propertyService: PropertyService,
+
+    ) {}
+
+    @UseGuards(JwtAuthGuard)
+    @Get("owner")
+    async ownerDashboard(@Req() req) {
+
+        const properties =
+            await this.propertyService.findByOwner(req.user.userId);
+
+        return this.dashboardService.ownerDashboard(
+            req.user,
+            properties,
+        );
+    }
+
+}

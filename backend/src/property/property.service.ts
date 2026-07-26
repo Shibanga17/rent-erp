@@ -74,6 +74,7 @@ export class PropertyService {
     return property;
   }
 
+
   async findMyProperties(userId: string) {
     const owner = await this.ownerModel.findOne({
       user: new Types.ObjectId(userId),
