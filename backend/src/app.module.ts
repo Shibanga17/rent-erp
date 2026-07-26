@@ -9,8 +9,9 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { OwnerModule } from './owner/owner.module';
 import { TenantModule } from './tenant/tenant.module';
-import { PropertyModule } from './property/property.module';
+
 import { DashboardModule } from './dashboard/dashboard.module';
+import { PropertiesModule } from './properties/properties.module';
 
 @Module({
   imports: [
@@ -27,8 +28,9 @@ import { DashboardModule } from './dashboard/dashboard.module';
     UsersModule,
     OwnerModule,
     TenantModule,
-    PropertyModule,
+    
     DashboardModule,
+    PropertiesModule,
   ],
 
   controllers: [
