@@ -11,14 +11,14 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 import { TenantService } from './tenant.service';
 
-@Controller('tenant')
+@Controller('tenants')
 export class TenantController {
   constructor(
     private readonly tenantService: TenantService,
   ) {}
 
   @UseGuards(JwtAuthGuard)
-  @Get('dashboard')
+  @Get('')
   async getDashboard(
     @Req()
     req: Request & {

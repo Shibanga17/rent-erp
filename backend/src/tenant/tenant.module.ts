@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
-import { TenantService } from './tenant.service';
 import { TenantController } from './tenant.controller';
+import { TenantService } from './tenant.service';
 
 import {
   Tenant,
@@ -14,6 +14,16 @@ import {
   UserSchema,
 } from '../users/schemas/user.schema';
 
+import {
+  Property,
+  PropertySchema,
+} from '../properties/schemas/property.schema';
+
+import {
+  Lease,
+  LeaseSchema,
+} from '../lease/schemas/lease.schema';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -24,6 +34,14 @@ import {
       {
         name: User.name,
         schema: UserSchema,
+      },
+      {
+        name: Property.name,
+        schema: PropertySchema,
+      },
+      {
+        name: Lease.name,
+        schema: LeaseSchema,
       },
     ]),
   ],

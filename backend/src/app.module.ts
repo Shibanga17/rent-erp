@@ -6,39 +6,30 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
 import { AuthModule } from './auth/auth.module';
-import { UsersModule } from './users/users.module';
-import { OwnerModule } from './owner/owner.module';
-import { TenantModule } from './tenant/tenant.module';
-
 import { DashboardModule } from './dashboard/dashboard.module';
+import { OwnerModule } from './owner/owner.module';
 import { PropertiesModule } from './properties/properties.module';
+import { TenantModule } from './tenant/tenant.module';
+import { UsersModule } from './users/users.module';
+import { LeaseModule } from './lease/lease.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    
 
-    MongooseModule.forRoot(
-      process.env.MONGO_URI!,
-    ),
+    MongooseModule.forRoot(process.env.MONGO_URI!),
 
     AuthModule,
-    UsersModule,
-    OwnerModule,
-    TenantModule,
-    
     DashboardModule,
+    OwnerModule,
     PropertiesModule,
+    TenantModule,
+    UsersModule,
+    LeaseModule,
   ],
-
-  controllers: [
-    AppController,
-  ],
-
-  providers: [
-    AppService,
-  ],
+  controllers: [AppController],
+  providers: [AppService],
 })
 export class AppModule {}

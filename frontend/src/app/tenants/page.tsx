@@ -1,9 +1,120 @@
-import Link from 'next/link';
-import { CreditCard, AlertCircle, CheckCircle2, Clock, Wrench, ArrowRight, AlertTriangle } from 'lucide-react';
+"use client";
 
-export default function TenantDashboard() {
-  // In a real app, you would fetch this from your database to see if they finished onboarding
-  const isProfileComplete = false; 
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+    CreditCard,
+    AlertCircle,
+    CheckCircle2,
+    Clock,
+    Wrench,
+    ArrowRight,
+    AlertTriangle,
+} from "lucide-react";
+
+import { api } from "@/lib/api";
+import { TenantDashboard } from "@/types/tenant";
+
+export default function TenantDashboardPage() {
+
+    const [dashboard, setDashboard] =
+        useState<TenantDashboard | null>(null);
+
+    const [loading, setLoading] =
+        useState(true);
+
+    const [error, setError] =
+        useState("");
+
+    useEffect(() => {
+
+        async function loadDashboard() {
+
+            try {
+
+                const data =
+                    await api<TenantDashboard>(
+                        "/tenants/"
+                    );
+
+                setDashboard(data);
+
+            } catch {
+
+                setError(
+                    "Unable to load dashboard."
+                );
+
+            } finally {
+
+                setLoading(false);
+
+            }
+
+        }
+
+        loadDashboard();
+
+    }, []);
+
+    if (loading) {
+
+        return (
+
+            <div className="flex justify-center items-center h-[60vh]">
+
+                <div className="text-center">
+
+                    <div className="w-12 h-12 rounded-full border-4 border-slate-200 border-t-[#5b52f6] animate-spin mx-auto mb-5"/>
+
+                    <p className="text-slate-500">
+                        Loading dashboard...
+                    </p>
+
+                </div>
+
+            </div>
+
+        );
+
+    }
+
+    if (error || !dashboard) {
+
+        return (
+
+            <div className="bg-red-50 border border-red-200 rounded-2xl p-8">
+
+                <h2 className="text-red-700 text-xl font-bold">
+
+                    Failed to load dashboard
+
+                </h2>
+
+                <p className="text-red-600 mt-2">
+
+                    {error}
+
+                </p>
+
+            </div>
+
+        );
+
+    }
+
+    const {
+
+        user,
+        tenant,
+        lease,
+        property,
+        recommendedProperties,
+
+    } = dashboard;
+
+    const isProfileComplete =
+        user.profileCompleted;
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -38,8 +149,12 @@ export default function TenantDashboard() {
             <CreditCard size={64} className="text-[#5b52f6]" />
           </div>
           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Next Payment Due</h3>
-          <div className="text-3xl font-bold text-slate-900 mb-1">₹ 15,000</div>
-          <p className="text-sm text-slate-600 mb-4">Due on Aug 1, 2026</p>
+          <div className="text-3xl font-bold text-slate-900 mb-1">₹ {lease?.monthlyRent.toLocaleString() ?? "-"}</div>
+          <p className="text-sm text-slate-600 mb-4">{lease
+    ? `Lease ends ${new Date(
+          lease.endDate,
+      ).toLocaleDateString()}`
+    : "No active lease"}</p>
           <button className="bg-[#5b52f6] text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-600 transition shadow-md shadow-indigo-200">
             Pay Rent Now
           </button>
@@ -48,12 +163,16 @@ export default function TenantDashboard() {
         {/* Lease Card */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Active Lease</h3>
-          <div className="text-xl font-bold text-slate-900 mb-1">Trident Hostel, Room 302</div>
+          <div className="text-xl font-bold text-slate-900 mb-1">{property?.title ?? "No Active Property"}</div>
           <div className="flex items-center gap-2 text-sm text-slate-600 mb-4 mt-2">
             <span className="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-md font-medium text-xs flex items-center gap-1">
               <CheckCircle2 size={14} /> Active
             </span>
-            <span>Ends Dec 2026</span>
+            <span>{lease
+    ? `Ends ${new Date(
+          lease.endDate,
+      ).toLocaleDateString()}`
+    : ""}</span>
           </div>
           <Link href="/tenants/lease" className="text-[#5b52f6] text-sm font-medium flex items-center gap-1 hover:underline">
             View Agreement <ArrowRight size={16} />
@@ -68,7 +187,7 @@ export default function TenantDashboard() {
               <AlertCircle size={24} />
             </div>
             <div>
-              <div className="text-2xl font-bold text-slate-900">1</div>
+              <div className="text-2xl font-bold text-slate-900">0</div>
               <div className="text-sm text-slate-500">Open Request</div>
             </div>
           </div>

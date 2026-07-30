@@ -3,12 +3,12 @@ import { DashboardController } from "./dashboard.controller";
 import { DashboardService } from "./dashboard.service";
 
 import { UsersModule } from "../users/users.module";
-import { PropertyModule } from "../property/property.module";
+import { PropertiesModule } from "../properties/properties.module";
 
 @Module({
     imports: [
         UsersModule,
-        PropertyModule,
+        PropertiesModule,
     ],
     controllers: [DashboardController],
     providers: [DashboardService],

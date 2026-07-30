@@ -9,7 +9,7 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 
 import { DashboardService } from "./dashboard.service";
 
-import { PropertyService } from "../property/property.service";
+import { PropertiesService } from "../properties/properties.service";
 
 @Controller("dashboard")
 export class DashboardController {
@@ -17,7 +17,7 @@ export class DashboardController {
     constructor(
 
         private dashboardService: DashboardService,
-        private propertyService: PropertyService,
+        private propertyService: PropertiesService,
 
     ) {}
 
@@ -26,7 +26,7 @@ export class DashboardController {
     async ownerDashboard(@Req() req) {
 
         const properties =
-            await this.propertyService.findByOwner(req.user.userId);
+            await this.propertyService.findAllByOwner(req.user.userId);
 
         return this.dashboardService.ownerDashboard(
             req.user,
