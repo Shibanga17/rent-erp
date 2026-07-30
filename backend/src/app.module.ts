@@ -6,7 +6,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
 import { AuthModule } from './auth/auth.module';
-import { DashboardModule } from './dashboard/dashboard.module';
+
 import { OwnerModule } from './owner/owner.module';
 import { PropertiesModule } from './properties/properties.module';
 import { TenantModule } from './tenant/tenant.module';
@@ -22,7 +22,6 @@ import { LeaseModule } from './lease/lease.module';
     MongooseModule.forRoot(process.env.MONGO_URI!),
 
     AuthModule,
-    DashboardModule,
     OwnerModule,
     PropertiesModule,
     TenantModule,
