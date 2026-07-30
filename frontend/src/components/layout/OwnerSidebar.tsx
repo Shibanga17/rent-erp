@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutGrid, 
   Building2, 
@@ -16,6 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 export default function OwnerSidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const router = useRouter();
   const menuItems = [
     { name: 'Overview', href: '/owner', icon: LayoutGrid },
     { name: 'Properties', href: '/owner/properties', icon: Building2 },
@@ -24,6 +25,11 @@ export default function OwnerSidebar() {
     { name: 'Maintenance', href: '/owner/maintenance', icon: Wrench },
     { name: 'Profile & Documents', href: '/owner/profile', icon: User },
   ];
+
+const handleLogout = () => {
+  logout();
+  router.push("/");
+};
 
   return (
     <aside className="w-72 bg-[#0b0f19] text-slate-400 flex flex-col h-screen shrink-0 border-r border-white/5 relative z-20">
@@ -96,7 +102,7 @@ export default function OwnerSidebar() {
         </div>
 
         <button
-            onClick={logout}
+            onClick={handleLogout}
             className="w-full rounded-lg bg-white/5 py-2 hover:bg-white/10 transition"
         >
             Sign Out

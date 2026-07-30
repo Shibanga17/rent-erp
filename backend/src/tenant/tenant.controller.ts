@@ -1,6 +1,8 @@
 import {
+  Body,
   Controller,
   Get,
+  Patch,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -10,6 +12,7 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 import { TenantService } from './tenant.service';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Controller('tenants')
 export class TenantController {
@@ -18,7 +21,7 @@ export class TenantController {
   ) {}
 
   @UseGuards(JwtAuthGuard)
-  @Get('')
+  @Get()
   async getDashboard(
     @Req()
     req: Request & {
@@ -29,6 +32,40 @@ export class TenantController {
   ) {
     return this.tenantService.getDashboard(
       req.user.userId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('profile')
+  async getProfile(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+  ) {
+    return this.tenantService.getProfile(
+      req.user.userId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('profile')
+  async updateProfile(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+
+    @Body()
+    dto: UpdateProfileDto,
+  ) {
+    return this.tenantService.updateProfile(
+      req.user.userId,
+      dto,
     );
   }
 }

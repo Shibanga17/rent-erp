@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutGrid, 
   Building, 
@@ -10,9 +10,12 @@ import {
   Home 
 } from 'lucide-react';
 
+import { useAuth } from "@/context/AuthContext";
+
 export default function TenantSidebar() {
   const pathname = usePathname();
-
+  const { user, logout } = useAuth();
+   const router = useRouter();
   const menuItems = [
     { name: 'Overview', href: '/tenants', icon: LayoutGrid },
     { name: 'My Lease & Property', href: '/tenants/lease', icon: Building },
@@ -20,6 +23,11 @@ export default function TenantSidebar() {
     { name: 'Maintenance Helpdesk', href: '/tenants/maintenance', icon: Settings },
     { name: 'Profile & Documents', href: '/tenants/profile', icon: User },
   ];
+
+const handleLogout = () => {
+  logout();
+  router.push("/");
+};
 
   return (
     <aside className="w-72 bg-[#0b0f19] text-slate-400 flex flex-col h-screen shrink-0 border-r border-white/5 relative z-20">
@@ -61,14 +69,41 @@ export default function TenantSidebar() {
       </nav>
 
       {/* Bottom Profile / Sign Out */}
-      <div className="p-4 mt-auto">
-        <div className="border-t border-white/10 pt-4 px-2">
-          <button className="w-full flex items-center gap-3 py-2 text-slate-400 hover:text-white transition group">
-            <div className="w-8 h-8 rounded-full bg-black/50 border border-white/10 flex items-center justify-center text-xs font-bold text-white group-hover:border-white/30 transition">
-              N
+<div className="p-4 mt-auto">
+    <div className="border-t border-white/10 pt-4">
+
+        <div className="flex items-center gap-3 px-2 mb-5">
+
+            <div className="w-10 h-10 rounded-full bg-violet-600 flex items-center justify-center text-white font-bold">
+
+                {user?.name?.charAt(0).toUpperCase() ?? "U"}
+
             </div>
-            <span className="text-sm font-medium">Sign out</span>
-          </button>
+
+            <div>
+
+                <p className="text-white font-semibold">
+
+                    {user?.name}
+
+                </p>
+
+                <p className="text-xs text-slate-400">
+
+                    {user?.role}
+
+                </p>
+
+            </div>
+
+        </div>
+
+        <button
+            onClick={handleLogout}
+            className="w-full rounded-lg bg-white/5 py-2 hover:bg-white/10 transition"
+        >
+            Sign Out
+        </button>
         </div>
       </div>
     </aside>

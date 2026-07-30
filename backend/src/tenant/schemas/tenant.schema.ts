@@ -6,6 +6,7 @@ import { User } from '../../users/schemas/user.schema';
 export enum Gender {
   MALE = 'Male',
   FEMALE = 'Female',
+  OTHER = 'Other',
 }
 
 export enum OccupationType {
@@ -14,6 +15,17 @@ export enum OccupationType {
   SELF_EMPLOYED = 'Self_employed',
   UNEMPLOYED = 'Unemployed',
   OTHER = 'Other',
+}
+
+export enum BloodGroup {
+  A_POSITIVE = 'A+',
+  A_NEGATIVE = 'A-',
+  B_POSITIVE = 'B+',
+  B_NEGATIVE = 'B-',
+  AB_POSITIVE = 'AB+',
+  AB_NEGATIVE = 'AB-',
+  O_POSITIVE = 'O+',
+  O_NEGATIVE = 'O-',
 }
 
 export type TenantDocument = HydratedDocument<Tenant>;
@@ -30,6 +42,10 @@ export class Tenant {
   })
   user: Types.ObjectId;
 
+  // ==========================
+  // Identity
+  // ==========================
+
   @Prop({
     default: '',
   })
@@ -42,6 +58,20 @@ export class Tenant {
     enum: Gender,
   })
   gender: Gender;
+
+  @Prop({
+    enum: BloodGroup,
+  })
+  bloodGroup: BloodGroup;
+
+  @Prop({
+    default: 'Indian',
+  })
+  nationality: string;
+
+  // ==========================
+  // Occupation
+  // ==========================
 
   @Prop({
     enum: OccupationType,
@@ -63,15 +93,48 @@ export class Tenant {
   })
   companyCollegeAddress: string;
 
-  @Prop({
-    default: '',
-  })
-  emergencyContactPhone: string;
+  // ==========================
+  // Emergency Contact
+  // ==========================
 
   @Prop({
     default: '',
   })
   emergencyContactName: string;
+
+  @Prop({
+    default: '',
+  })
+  emergencyRelationship: string;
+
+  @Prop({
+    default: '',
+  })
+  emergencyContactPhone: string;
+
+  // ==========================
+  // Address
+  // ==========================
+
+  @Prop({
+    default: '',
+  })
+  address: string;
+
+  @Prop({
+    default: '',
+  })
+  city: string;
+
+  @Prop({
+    default: '',
+  })
+  state: string;
+
+  @Prop({
+    default: '',
+  })
+  pincode: string;
 }
 
 export const TenantSchema = SchemaFactory.createForClass(Tenant);

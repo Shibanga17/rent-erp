@@ -1,9 +1,27 @@
+"use client";
+
 import { Bell, Search } from 'lucide-react';
 
+import { useAuth } from '@/context/AuthContext';
+
 export default function TenantHeader() {
+
+    const { user } = useAuth();
+
+    const firstName =
+    user?.name?.split(" ")[0] ?? "Owner";
+
   return (
     <header className="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
-      <h1 className="text-2xl font-bold text-slate-800">Tenant Portal</h1>
+                  <div>
+                <h1 className="text-2xl font-bold text-slate-800">
+                    Welcome back, {firstName}
+                </h1>
+
+                <p className="text-sm text-slate-500">
+                    {user?.email}
+                </p>
+            </div>
       
       <div className="flex items-center gap-6">
         <div className="relative hidden md:block">
