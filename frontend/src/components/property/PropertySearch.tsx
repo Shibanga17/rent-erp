@@ -15,19 +15,28 @@ export default function PropertySearch({
 
     const [query, setQuery] = useState("");
 
-    function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    function handleChange(
+        e: React.ChangeEvent<HTMLInputElement>,
+    ) {
+
         const value = e.target.value;
 
         setQuery(value);
-        onSearch(value);
+
+        onSearch(value.trim());
+
     }
 
     function clearSearch() {
+
         setQuery("");
+
         onSearch("");
+
     }
 
     return (
+
         <div className="relative w-full">
 
             <Search
@@ -43,40 +52,22 @@ export default function PropertySearch({
                 className="w-full rounded-2xl border border-slate-300 bg-white py-4 pl-14 pr-14 text-slate-700 shadow-sm outline-none transition focus:border-violet-600 focus:ring-4 focus:ring-violet-100"
             />
 
-            {query && (
+            {query.length > 0 && (
+
                 <button
+                    type="button"
                     onClick={clearSearch}
                     className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
                 >
+
                     <X size={20} />
+
                 </button>
+
             )}
 
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            Current:
-                Calls onSearch() on every keystroke.
-
-            Future Improvements:
-
-            - Debounce input (300-500ms)
-            - Sync search query with URL
-            - Preserve search on page refresh
-
-            Example:
-
-            GET /properties?search=guwahati
-
-            or
-
-            GET /properties?query=2bhk
-
-            ==========================================================
-            */}
-
         </div>
+
     );
+
 }

@@ -1,7 +1,7 @@
 export type PropertyStatus =
     | "Available"
     | "Occupied"
-    | "Under Maintenance"
+    | "Under maintenance"
     | "Inactive";
 
 export type PropertyType =
@@ -10,118 +10,71 @@ export type PropertyType =
     | "PG"
     | "Hostel";
 
+export type Furnishing =
+    | "Furnished"
+    | "Semi Furnished"
+    | "Unfurnished";
+
 export interface Property {
 
-    id: string;
+    _id: string;
+
+    ownerId: string;
 
     title: string;
 
     description: string;
 
-    city: string;
-
-    state: string;
-
-    address: string;
-
     propertyType: PropertyType;
 
     status: PropertyStatus;
 
-    rent: number;
+    availableFrom: string;
+
+    monthlyRent: number;
+
+    securityDeposit: number;
+
+    preferredTenantType?: string;
+
+    preferredOccupation?: string;
+
+    address: string;
+
+    city: string;
+
+    state: string;
+
+    pincode: string;
 
     bedrooms: number;
 
     bathrooms: number;
 
-    kitchen: number;
+    kitchens: number;
 
-    sqft: number;
+    sizeSqFt: number;
 
-    furnishing:
-        | "Furnished"
-        | "Semi Furnished"
-        | "Unfurnished";
+    floor?: number;
+
+    furnishing: Furnishing;
 
     parking: boolean;
 
     balcony: boolean;
 
-    petAllowed: boolean;
+    petsAllowed: boolean;
+
+    wifiIncluded: boolean;
+
+    powerBackup: boolean;
+
+    cctv: boolean;
+
+    additionalBills?: string;
+
+    amenities: string[];
 
     images: string[];
 
-    rating: number;
-
-    reviewCount: number;
-
-    ownerName: string;
-
-    amenities: string[];
-    
-    availableFrom: string;
-
-    preferredTenant?: string;
-
-    owner: {
-    id: string;
-    name: string;
-    avatar: string;
-    phone: string;
-    email: string;
-    verified: boolean;
-    memberSince: string;
 }
-}
-
-
-
-/*
-====================================================
-
-Future MongoDB Schema
-
-{
-    _id:ObjectId,
-
-    ownerId:ObjectId,
-
-    title,
-
-    description,
-
-    propertyType,
-
-    status,
-
-    city,
-
-    state,
-
-    rent,
-
-    bedrooms,
-
-    bathrooms,
-
-    kitchen,
-
-    sqft,
-
-    furnishing,
-
-    parking,
-
-    balcony,
-
-    petAllowed,
-
-    images:[],      // <-- multiple images later
-
-    averageRating,
-
-    reviewCount
-}
-
-====================================================
-*/

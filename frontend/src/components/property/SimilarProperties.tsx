@@ -24,11 +24,15 @@ export default function SimilarProperties({
                 <div>
 
                     <h2 className="text-3xl font-bold text-slate-900">
+
                         Similar Properties
+
                     </h2>
 
                     <p className="mt-2 text-slate-600">
+
                         You might also be interested in these listings.
+
                     </p>
 
                 </div>
@@ -37,7 +41,9 @@ export default function SimilarProperties({
                     href="/properties"
                     className="font-semibold text-violet-600 transition hover:text-violet-700"
                 >
+
                     View All →
+
                 </Link>
 
             </div>
@@ -45,40 +51,6 @@ export default function SimilarProperties({
             <PropertyGrid
                 properties={properties}
             />
-
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            GET /properties/:id/similar
-
-            Response
-
-            [
-                Property,
-                Property,
-                Property
-            ]
-
-            Similarity may be based on:
-
-            - City
-            - Locality
-            - Property Type
-            - Rent Range
-            - Bedrooms
-            - Amenities
-
-            Future Improvements
-
-            - AI recommendations
-            - Recently viewed
-            - Popular nearby
-            - Same owner listings
-
-            ==========================================================
-            */}
 
         </section>
 

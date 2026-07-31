@@ -1,16 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface PropertyGalleryProps {
     images: string[];
 }
 
+const PLACEHOLDER_IMAGE =
+    "/images/property-placeholder.jpg";
+
 export default function PropertyGallery({
     images,
 }: PropertyGalleryProps) {
 
-    const [selectedImage, setSelectedImage] = useState(images[0]);
+    const galleryImages =
+        images.length > 0
+            ? images
+            : [PLACEHOLDER_IMAGE];
+
+    const [selectedImage, setSelectedImage] =
+        useState(galleryImages[0]);
+
+    useEffect(() => {
+        setSelectedImage(galleryImages[0]);
+    }, [images]);
 
     return (
 
@@ -23,7 +36,7 @@ export default function PropertyGallery({
                 <img
                     src={selectedImage}
                     alt="Property"
-                    className="h-[500px] w-full object-cover transition duration-300"
+                    className="h-[500px] w-full object-cover"
                 />
 
             </div>
@@ -32,13 +45,14 @@ export default function PropertyGallery({
 
             <div className="grid grid-cols-4 gap-4">
 
-                {images.map((image, index) => (
+                {galleryImages.map((image, index) => (
 
                     <button
                         key={index}
-                        onClick={() => setSelectedImage(image)}
+                        onClick={() =>
+                            setSelectedImage(image)
+                        }
                         className={`overflow-hidden rounded-2xl border-2 transition
-
                         ${
                             selectedImage === image
                                 ? "border-violet-600"
@@ -58,39 +72,8 @@ export default function PropertyGallery({
 
             </div>
 
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            Current:
-
-            images: string[]
-
-            Future MongoDB:
-
-            images: [
-                {
-                    url,
-                    isPrimary,
-                    order
-                }
-            ]
-
-            Later Improvements:
-
-            - Swiper carousel
-            - Fullscreen preview
-            - Zoom on hover
-            - Lazy loading
-            - Image optimization
-            - Video support
-            - 360° virtual tour
-
-            ==========================================================
-            */}
-
         </div>
 
     );
+
 }

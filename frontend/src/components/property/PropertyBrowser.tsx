@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
-import featuredProperties from "@/data/featuredProperties";
+import { api } from "@/lib/api";
+import { Property } from "@/types/property";
 
 import PropertySearch from "./PropertySearch";
 import PropertyFilters from "./PropertyFilters";
@@ -12,6 +13,9 @@ import PropertyGrid from "./PropertyGrid";
 export default function PropertyBrowser() {
 
     const searchParams = useSearchParams();
+
+    const [properties, setProperties] = useState<Property[]>([]);
+    const [loading, setLoading] = useState(true);
 
     const [search, setSearch] = useState("");
 
@@ -31,17 +35,54 @@ export default function PropertyBrowser() {
 
     const [bedrooms, setBedrooms] = useState("");
 
+    useEffect(() => {
+
+        async function loadProperties() {
+
+            try {
+
+                const data =
+                    await api<Property[]>("/property");
+
+                setProperties(data);
+
+            } catch (error) {
+
+                console.error(
+                    "Failed to load properties:",
+                    error
+                );
+
+            } finally {
+
+                setLoading(false);
+
+            }
+
+        }
+
+        loadProperties();
+
+    }, []);
+
     const filteredProperties = useMemo(() => {
 
-        return featuredProperties.filter((property) => {
+        return properties.filter((property) => {
 
             const matchesSearch =
+
                 property.title
                     .toLowerCase()
-                    .includes(search.toLowerCase()) ||
+                    .includes(search.toLowerCase())
+
+                ||
+
                 property.city
                     .toLowerCase()
-                    .includes(search.toLowerCase()) ||
+                    .includes(search.toLowerCase())
+
+                ||
+
                 property.address
                     .toLowerCase()
                     .includes(search.toLowerCase());
@@ -56,63 +97,88 @@ export default function PropertyBrowser() {
 
             const matchesMinRent =
                 minRent === "" ||
-                property.rent >= Number(minRent);
+                property.monthlyRent >= Number(minRent);
 
             const matchesMaxRent =
                 maxRent === "" ||
-                property.rent <= Number(maxRent);
+                property.monthlyRent <= Number(maxRent);
 
             const matchesBedrooms =
                 bedrooms === "" ||
-                property.bedrooms >= Number(bedrooms);
+                (property.bedrooms ?? 0) >= Number(bedrooms);
 
             return (
+
                 matchesSearch &&
                 matchesCity &&
                 matchesType &&
                 matchesMinRent &&
                 matchesMaxRent &&
                 matchesBedrooms
+
             );
 
         });
 
     }, [
+
+        properties,
         search,
         city,
         propertyType,
         minRent,
         maxRent,
         bedrooms,
+
     ]);
+
+    if (loading) {
+
+        return (
+
+            <section className="mx-auto max-w-7xl px-6 py-20">
+
+                <p className="text-center text-slate-500 text-lg">
+
+                    Loading properties...
+
+                </p>
+
+            </section>
+
+        );
+
+    }
 
     return (
 
         <section className="mx-auto max-w-7xl px-6 py-12 space-y-6">
 
-<PropertySearch
-    onSearch={setSearch}
-/>
+            <PropertySearch
+                onSearch={setSearch}
+            />
 
- <PropertyFilters
-    city={city}
-    propertyType={propertyType}
-    minRent={minRent}
-    maxRent={maxRent}
-    bedrooms={bedrooms}
-    onCityChange={setCity}
-    onPropertyTypeChange={setPropertyType}
-    onMinRentChange={setMinRent}
-    onMaxRentChange={setMaxRent}
-    onBedroomsChange={setBedrooms}
-    onReset={() => {
-        setCity("");
-        setPropertyType("");
-        setMinRent("");
-        setMaxRent("");
-        setBedrooms("");
-    }}
-/>
+            <PropertyFilters
+                city={city}
+                propertyType={propertyType}
+                minRent={minRent}
+                maxRent={maxRent}
+                bedrooms={bedrooms}
+                onCityChange={setCity}
+                onPropertyTypeChange={setPropertyType}
+                onMinRentChange={setMinRent}
+                onMaxRentChange={setMaxRent}
+                onBedroomsChange={setBedrooms}
+                onReset={() => {
+
+                    setCity("");
+                    setPropertyType("");
+                    setMinRent("");
+                    setMaxRent("");
+                    setBedrooms("");
+
+                }}
+            />
 
             <PropertyGrid
                 properties={filteredProperties}
@@ -123,41 +189,3 @@ export default function PropertyBrowser() {
     );
 
 }
-
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            Replace
-
-                featuredProperties
-
-            with
-
-                const properties =
-                    await propertyService.getProperties(filters);
-
-            Example:
-
-            GET /properties
-
-                ?search=
-                &city=
-                &type=
-                &minRent=
-                &maxRent=
-                &bedrooms=
-
-            Future:
-
-            - Pagination
-            - Infinite scroll
-            - Skeleton loading
-            - URL query sync
-            - React Query / TanStack Query
-            - Server-side filtering
-
-            ==========================================================
-            */}
-

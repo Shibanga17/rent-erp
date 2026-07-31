@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 interface PropertyDescriptionProps {
-    description: string;
+    description?: string;
 }
 
 export default function PropertyDescription({
@@ -12,15 +12,17 @@ export default function PropertyDescription({
 
     const [expanded, setExpanded] = useState(false);
 
+    const text = description?.trim() || "";
+
     const MAX_LENGTH = 350;
 
     const shouldTruncate =
-        description.length > MAX_LENGTH;
+        text.length > MAX_LENGTH;
 
     const displayedText =
         expanded || !shouldTruncate
-            ? description
-            : `${description.slice(0, MAX_LENGTH)}...`;
+            ? text
+            : `${text.slice(0, MAX_LENGTH)}...`;
 
     return (
 
@@ -30,44 +32,41 @@ export default function PropertyDescription({
                 Description
             </h2>
 
-            <p className="mt-6 whitespace-pre-line leading-8 text-slate-600">
+            {text ? (
 
-                {displayedText}
+                <>
+                    <p className="mt-6 whitespace-pre-line leading-8 text-slate-600">
 
-            </p>
+                        {displayedText}
 
-            {shouldTruncate && (
+                    </p>
 
-                <button
-                    onClick={() => setExpanded(!expanded)}
-                    className="mt-6 font-semibold text-violet-600 transition hover:text-violet-700"
-                >
-                    {expanded ? "Show Less" : "Read More"}
-                </button>
+                    {shouldTruncate && (
+
+                        <button
+                            onClick={() => setExpanded(!expanded)}
+                            className="mt-6 font-semibold text-violet-600 transition hover:text-violet-700"
+                        >
+
+                            {expanded
+                                ? "Show Less"
+                                : "Read More"}
+
+                        </button>
+
+                    )}
+
+                </>
+
+            ) : (
+
+                <p className="mt-6 text-slate-500 italic">
+
+                    No description has been provided for this property.
+
+                </p>
 
             )}
-
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            GET /properties/:id
-
-            {
-                description
-            }
-
-            Future Improvements
-
-            - Rich text descriptions
-            - Markdown support
-            - Auto-link URLs
-            - Translate description
-            - AI-generated property summary
-
-            ==========================================================
-            */}
 
         </section>
 
