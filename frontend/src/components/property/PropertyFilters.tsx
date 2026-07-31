@@ -29,20 +29,26 @@ export default function PropertyFilters({
     onBedroomsChange,
     onReset,
 }: PropertyFiltersProps) {
+
     return (
+
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
 
             <div className="mb-6 flex items-center justify-between">
 
                 <h2 className="text-xl font-bold text-slate-900">
+
                     Filters
+
                 </h2>
 
                 <button
                     onClick={onReset}
                     className="text-sm font-medium text-violet-600 hover:text-violet-700"
                 >
+
                     Reset
+
                 </button>
 
             </div>
@@ -54,15 +60,19 @@ export default function PropertyFilters({
                 <div>
 
                     <label className="mb-2 block text-sm font-medium text-slate-700">
+
                         City
+
                     </label>
 
                     <input
                         type="text"
                         value={city}
-                        onChange={(e) => onCityChange(e.target.value)}
+                        onChange={(e) =>
+                            onCityChange(e.target.value)
+                        }
                         placeholder="Enter city"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-violet-600"
                     />
 
                 </div>
@@ -72,55 +82,95 @@ export default function PropertyFilters({
                 <div>
 
                     <label className="mb-2 block text-sm font-medium text-slate-700">
+
                         Property Type
+
                     </label>
 
                     <select
                         value={propertyType}
-                        onChange={(e) => onPropertyTypeChange(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
+                        onChange={(e) =>
+                            onPropertyTypeChange(e.target.value)
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-violet-600"
                     >
-                        <option value="">All</option>
-                        <option value="Apartment">Apartment</option>
-                        <option value="House">House</option>
-                        <option value="PG">PG</option>
-                        <option value="Hostel">Hostel</option>
+
+                        <option value="">
+
+                            All Types
+
+                        </option>
+
+                        <option value="Apartment">
+
+                            Apartment
+
+                        </option>
+
+                        <option value="House">
+
+                            House
+
+                        </option>
+
+                        <option value="PG">
+
+                            PG
+
+                        </option>
+
+                        <option value="Hostel">
+
+                            Hostel
+
+                        </option>
+
                     </select>
 
                 </div>
 
-                {/* Min Rent */}
+                {/* Minimum Rent */}
 
                 <div>
 
                     <label className="mb-2 block text-sm font-medium text-slate-700">
-                        Min Rent
+
+                        Minimum Rent
+
                     </label>
 
                     <input
                         type="number"
+                        min="0"
                         value={minRent}
-                        onChange={(e) => onMinRentChange(e.target.value)}
+                        onChange={(e) =>
+                            onMinRentChange(e.target.value)
+                        }
                         placeholder="₹0"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-violet-600"
                     />
 
                 </div>
 
-                {/* Max Rent */}
+                {/* Maximum Rent */}
 
                 <div>
 
                     <label className="mb-2 block text-sm font-medium text-slate-700">
-                        Max Rent
+
+                        Maximum Rent
+
                     </label>
 
                     <input
                         type="number"
+                        min="0"
                         value={maxRent}
-                        onChange={(e) => onMaxRentChange(e.target.value)}
+                        onChange={(e) =>
+                            onMaxRentChange(e.target.value)
+                        }
                         placeholder="₹50000"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-violet-600"
                     />
 
                 </div>
@@ -130,57 +180,57 @@ export default function PropertyFilters({
                 <div>
 
                     <label className="mb-2 block text-sm font-medium text-slate-700">
+
                         Bedrooms
+
                     </label>
 
                     <select
                         value={bedrooms}
-                        onChange={(e) => onBedroomsChange(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none text-slate-900 transition focus:border-violet-600"
+                        onChange={(e) =>
+                            onBedroomsChange(e.target.value)
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-violet-600"
                     >
-                        <option value="">Any</option>
-                        <option value="1">1 BHK</option>
-                        <option value="2">2 BHK</option>
-                        <option value="3">3 BHK</option>
-                        <option value="4">4+ BHK</option>
+
+                        <option value="">
+
+                            Any
+
+                        </option>
+
+                        <option value="1">
+
+                            1+
+
+                        </option>
+
+                        <option value="2">
+
+                            2+
+
+                        </option>
+
+                        <option value="3">
+
+                            3+
+
+                        </option>
+
+                        <option value="4">
+
+                            4+
+
+                        </option>
+
                     </select>
 
                 </div>
 
             </div>
 
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            GET /properties
-
-            Example Query:
-
-            /properties
-                ?city=Guwahati
-                &propertyType=Apartment
-                &minRent=10000
-                &maxRent=25000
-                &bedrooms=2
-
-            Future Filters:
-
-            - Bathrooms
-            - Furnishing
-            - Parking
-            - Pet Friendly
-            - Balcony
-            - Available From
-            - Preferred Tenant
-            - Property Status
-            - Locality
-            - State
-
-            ==========================================================
-            */}
-
         </div>
+
     );
+
 }

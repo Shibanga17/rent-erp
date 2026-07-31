@@ -1,28 +1,52 @@
 import {
     BadgeCheck,
-    Car,
-    ShieldCheck,
-    Wifi,
-    Trees,
-    Zap,
     Building2,
+    Car,
+    Dog,
     Home,
+    ShieldCheck,
+    Trees,
+    Wifi,
+    Zap,
 } from "lucide-react";
 
+import { Property } from "@/types/property";
+
 interface PropertyAmenitiesProps {
-    amenities: string[];
+    property: Property;
 }
 
 export default function PropertyAmenities({
-    amenities,
+    property,
 }: PropertyAmenitiesProps) {
+
+    const amenities = [
+
+        ...(property.parking ? ["Parking"] : []),
+
+        ...(property.balcony ? ["Balcony"] : []),
+
+        ...(property.wifiIncluded ? ["Wi-Fi"] : []),
+
+        ...(property.powerBackup ? ["Power Backup"] : []),
+
+        ...(property.cctv ? ["CCTV"] : []),
+
+        ...(property.petsAllowed ? ["Pets Allowed"] : []),
+
+        ...(property.amenities ?? []),
+
+    ];
+
+    // Remove duplicate amenities while preserving order
+    const uniqueAmenities = [...new Set(amenities)];
 
     function getAmenityIcon(amenity: string) {
 
         switch (amenity.toLowerCase()) {
 
-            case "wi-fi":
             case "wifi":
+            case "wi-fi":
                 return <Wifi size={22} />;
 
             case "parking":
@@ -43,6 +67,9 @@ export default function PropertyAmenities({
             case "garden":
                 return <Trees size={22} />;
 
+            case "pets allowed":
+                return <Dog size={22} />;
+
             default:
                 return <BadgeCheck size={22} />;
         }
@@ -61,71 +88,42 @@ export default function PropertyAmenities({
                 Everything included with this property.
             </p>
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {uniqueAmenities.length === 0 ? (
 
-                {amenities.map((amenity) => (
+                <p className="mt-8 text-slate-500">
+                    No amenities listed.
+                </p>
 
-                    <div
-                        key={amenity}
-                        className="flex items-center gap-4 rounded-2xl border border-slate-200 p-5 transition hover:border-violet-500 hover:bg-violet-50"
-                    >
+            ) : (
 
-                        <div className="rounded-xl bg-violet-100 p-3 text-violet-600">
+                <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
-                            {getAmenityIcon(amenity)}
+                    {uniqueAmenities.map((amenity) => (
+
+                        <div
+                            key={amenity}
+                            className="flex items-center gap-4 rounded-2xl border border-slate-200 p-5 transition hover:border-violet-500 hover:bg-violet-50"
+                        >
+
+                            <div className="rounded-xl bg-violet-100 p-3 text-violet-600">
+
+                                {getAmenityIcon(amenity)}
+
+                            </div>
+
+                            <span className="font-medium text-slate-700">
+
+                                {amenity}
+
+                            </span>
 
                         </div>
 
-                        <span className="font-medium text-slate-700">
+                    ))}
 
-                            {amenity}
+                </div>
 
-                        </span>
-
-                    </div>
-
-                ))}
-
-            </div>
-
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            GET /properties/:id
-
-            {
-                ...
-                amenities: [
-                    "Wi-Fi",
-                    "Parking",
-                    "Lift",
-                    "Power Backup",
-                    "CCTV"
-                ]
-            }
-
-            Future
-
-            Replace string[] with
-
-            amenities: Amenity[]
-
-            Amenity
-
-            {
-                id,
-                name,
-                icon,
-                category
-            }
-
-            This allows amenities to be managed dynamically from the
-            admin dashboard instead of being hardcoded.
-
-            ==========================================================
-            */}
+            )}
 
         </section>
 
