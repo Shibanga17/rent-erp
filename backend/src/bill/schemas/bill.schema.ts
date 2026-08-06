@@ -67,6 +67,27 @@ export class Bill {
   })
   dueDate: Date;
 
+@Prop({
+  required: true,
+})
+billingMonth: number;
+
+@Prop({
+  required: true,
+})
+billingYear: number;
+
+@Prop({
+  default: 0,
+})
+paidAmount: number;
+
+@Prop({
+  default: 0,
+})
+lateFee: number;
+
+
   @Prop()
   paidDate?: Date;
 
@@ -76,3 +97,10 @@ export class Bill {
 
 export const BillSchema =
   SchemaFactory.createForClass(Bill);
+  BillSchema.virtual('balance').get(function () {
+  return (
+    this.amount +
+    this.lateFee -
+    this.paidAmount
+  );
+});

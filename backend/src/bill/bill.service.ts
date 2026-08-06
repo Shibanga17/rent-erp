@@ -124,33 +124,37 @@ private async generateBillsForTenant(
     amount: number,
   ) => {
 
-    const exists =
-      await this.billModel.findOne({
-        tenantId: tenant._id,
-        description,
-      });
+const exists = await this.billModel.findOne({
+  tenantId: tenant._id,
+  type,
+  billingMonth: now.getMonth() + 1,
+  billingYear: now.getFullYear(),
+});
 
     if (exists) {
       skipped++;
       return;
     }
 
-    await this.billModel.create({
-      tenantId: tenant._id,
-      ownerId: tenant.ownerId,
-      propertyId: tenant.propertyId,
+await this.billModel.create({
+  tenantId: tenant._id,
+  ownerId: tenant.ownerId,
+  propertyId: tenant.propertyId,
 
-      type,
+  type,
+  description,
+  amount,
 
-      description,
+  billingMonth: now.getMonth() + 1,
+  billingYear: now.getFullYear(),
 
-      amount,
+  dueDate,
 
-      dueDate,
+  paidAmount: 0,
+  lateFee: 0,
 
-      status:
-        BillStatus.PENDING,
-    });
+  status: BillStatus.PENDING,
+});
 
     generated++;
   };
@@ -199,51 +203,5 @@ private async generateBillsForTenant(
   };
 }
 
-  private async createIfNotExists({
-    tenant,
-    type,
-    description,
-    amount,
-    dueDate,
-  }: {
-    tenant: TenantDocument;
-
-    type: BillType;
-
-    description: string;
-
-    amount: number;
-
-    dueDate: Date;
-  }) {
-    const existing =
-      await this.billModel.findOne({
-        tenantId: tenant._id,
-        description,
-      });
-
-    if (existing) {
-      return existing;
-    }
-
-    return this.billModel.create({
-      tenantId: tenant._id,
-
-      ownerId: tenant.ownerId,
-
-      propertyId:
-        tenant.propertyId,
-
-      type,
-
-      description,
-
-      amount,
-
-      dueDate,
-
-      status:
-        BillStatus.PENDING,
-    });
-  }
+ 
 }

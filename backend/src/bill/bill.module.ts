@@ -13,6 +13,8 @@ import {
   UserSchema,
 } from '../users/schemas/user.schema';
 
+import { BillScheduler } from './bill.scheduler';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -31,7 +33,7 @@ import {
     ]),
   ],
   controllers: [BillController],
-  providers: [BillService],
+  providers: [BillService, BillScheduler],
   exports: [BillService],
 })
 export class BillModule {}
