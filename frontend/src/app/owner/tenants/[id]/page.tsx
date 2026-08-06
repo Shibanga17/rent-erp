@@ -1,59 +1,107 @@
 'use client';
-import { use } from 'react';
+import { use, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
-  ArrowLeft, 
-  Phone, 
-  Mail, 
-  User, 
-  GraduationCap, 
-  Briefcase, 
-  ShieldAlert, 
-  FileText,
-  Download,
-  Eye,
-  CheckCircle2
+  ArrowLeft, Phone, Mail, User, GraduationCap, Briefcase, 
+  ShieldAlert, FileText, Download, Eye, Loader2, MapPin, CreditCard 
 } from 'lucide-react';
 
-// Update 1: Change the type of params to be a Promise
 export default function TenantProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  // Update 2: Unwrap the params using React.use()
   const resolvedParams = use(params);
+  const tenantId = resolvedParams.id;
 
-  // In a real application, you would fetch the tenant data based on resolvedParams.id
-  // Mock data for demonstration:
-  const tenant = {
-    id: resolvedParams.id,
-    name: 'Rahul Sharma',
-    status: 'Active',
-    property: 'Sunrise Apts',
-    unit: '4B',
-    leaseStart: 'Jan 1, 2026',
-    leaseEnd: 'Dec 31, 2026',
-    rent: '₹ 22,000',
-    personal: {
-      phone: '+91 98765 43210',
-      email: 'rahul@example.com',
-      dob: '15 Aug 1998',
-      gender: 'Male',
-      bloodGroup: 'O+',
-    },
-    occupation: {
-      type: 'Employed', // 'Student' or 'Employed'
-      entity: 'TechCorp Solutions', // Company or University Name
-      role: 'Software Engineer', // Job Title or Course Name
-      incomeRange: '₹60,000 - ₹1,00,000',
-    },
-    emergency: {
-      name: 'Anjali Sharma',
-      relationship: 'Mother',
-      phone: '+91 98765 11111',
-    },
-    documents: [
-      { id: 1, type: 'Aadhaar Card', name: 'rahul_aadhaar.pdf', verified: true },
-      { id: 2, type: 'Employee ID', name: 'techcorp_id.jpg', verified: true },
-    ]
+  const [tenant, setTenant] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [error, setError] = useState("");
+
+  // 1. Fetch real tenant data from your backend
+  useEffect(() => {
+    const fetchTenantData = async () => {
+      try {
+        const token = localStorage.getItem('access_token'); 
+        
+        // Fetch all tenants (or a specific tenant route if you have one)
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/owner-tenant`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (!res.ok) throw new Error('Failed to load tenant data');
+        
+        const data = await res.json();
+        
+        // Find the specific tenant by ID
+        const foundTenant = data.find((t: any) => t._id === tenantId);
+        if (!foundTenant) throw new Error('Tenant not found in database');
+
+        setTenant(foundTenant);
+      } catch (err: any) {
+        console.error(err);
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchTenantData();
+  }, [tenantId]);
+
+  // 2. Download Lease Function
+  const handleDownloadLease = async () => {
+    try {
+      setIsDownloading(true);
+      const token = localStorage.getItem('access_token'); 
+      
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/owner-tenant/${tenantId}/lease`, {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+
+      if (!response.ok) throw new Error('Failed to download lease');
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Lease-Agreement-${tenant.firstName}.pdf`); 
+      
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Error downloading PDF:", error);
+      alert("Could not download the lease. Please try again.");
+    } finally {
+      setIsDownloading(false);
+    }
   };
+
+  // Show loading spinner while fetching data
+  if (isLoading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center text-[#5b52f6]">
+        <Loader2 className="animate-spin" size={40} />
+      </div>
+    );
+  }
+
+  // Show error if tenant isn't found
+  if (error || !tenant) {
+    return (
+      <div className="max-w-6xl mx-auto mt-10 text-center">
+        <h2 className="text-2xl font-bold text-slate-800 mb-4">Oops!</h2>
+        <p className="text-slate-600 mb-6">{error || "Could not load tenant details."}</p>
+        <Link href="/owner/tenants" className="text-[#5b52f6] font-bold hover:underline">
+          &larr; Back to Tenants
+        </Link>
+      </div>
+    );
+  }
+
+  const fullName = `${tenant.firstName} ${tenant.lastName}`;
+  const initials = `${tenant.firstName?.[0] || ''}${tenant.lastName?.[0] || ''}`.toUpperCase();
+  const propertyName = tenant.propertyId?.title || 'Unknown Property';
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
@@ -85,49 +133,63 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
           {/* Main Profile Card */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden text-center p-8">
             <div className="w-24 h-24 mx-auto rounded-full bg-indigo-50 text-[#5b52f6] flex items-center justify-center font-bold text-3xl mb-4 shadow-sm border border-indigo-100">
-              {tenant.name.split(' ').map(n => n[0]).join('')}
+              {initials}
             </div>
-            <h3 className="text-xl font-bold text-slate-900">{tenant.name}</h3>
-            <p className="text-sm font-medium text-slate-500 mt-1">{tenant.occupation.type}</p>
+            <h3 className="text-xl font-bold text-slate-900">{fullName}</h3>
+            <p className="text-sm font-medium text-slate-500 mt-1">{tenant.occupationDetail || 'Tenant'}</p>
             
             <div className="flex justify-center mt-4">
               <span className="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 bg-emerald-100 text-emerald-700 w-max">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                {tenant.status} Tenant
+                {tenant.status || 'Active'}
               </span>
             </div>
 
             <div className="mt-8 pt-6 border-t border-slate-100 flex justify-center gap-6">
-              <a href={`tel:${tenant.personal.phone}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
+              <a href={`tel:${tenant.phone}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
                 <Phone size={20} />
               </a>
-              <a href={`mailto:${tenant.personal.email}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
+              <a href={`mailto:${tenant.email}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
                 <Mail size={20} />
               </a>
             </div>
           </div>
 
-          {/* Lease Summary */}
+          {/* Lease Summary Card */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
-            <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-3">Lease Details</h4>
+            <div className="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+              <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Lease Details</h4>
+              
+              <button 
+                onClick={handleDownloadLease}
+                disabled={isDownloading}
+                className="flex items-center gap-1.5 text-xs font-bold text-[#5b52f6] hover:text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg transition disabled:opacity-50"
+              >
+                {isDownloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                {isDownloading ? 'Generating...' : 'Get Lease PDF'}
+              </button>
+            </div>
+
             <div className="space-y-4">
               <div>
                 <p className="text-xs text-slate-500 font-semibold uppercase">Property</p>
-                <p className="text-sm font-bold text-slate-900">{tenant.property} (Unit {tenant.unit})</p>
+                <p className="text-sm font-bold text-slate-900">{propertyName} (Unit: {tenant.roomNumber || 'N/A'})</p>
               </div>
               <div className="flex justify-between">
                 <div>
                   <p className="text-xs text-slate-500 font-semibold uppercase">Monthly Rent</p>
-                  <p className="text-sm font-bold text-emerald-600">{tenant.rent}</p>
+                  <p className="text-sm font-bold text-emerald-600">₹{tenant.monthlyRent}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 font-semibold uppercase">Duration</p>
-                  <p className="text-sm font-bold text-slate-900">11 Months</p>
+                  <p className="text-xs text-slate-500 font-semibold uppercase">Deposit Paid</p>
+                  <p className="text-sm font-bold text-slate-900">₹{tenant.securityDepositPaid}</p>
                 </div>
               </div>
               <div>
                 <p className="text-xs text-slate-500 font-semibold uppercase">Lease Timeline</p>
-                <p className="text-sm font-medium text-slate-700">{tenant.leaseStart} - {tenant.leaseEnd}</p>
+                <p className="text-sm font-medium text-slate-700">
+                  {new Date(tenant.moveInDate).toLocaleDateString()} - {new Date(tenant.leaseEndDate).toLocaleDateString()}
+                </p>
               </div>
             </div>
           </div>
@@ -136,10 +198,9 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
         {/* Right Column: Detailed Info & Documents */}
         <div className="lg:col-span-2 space-y-6">
           
-          {/* Detailed Info Grid */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-8 space-y-8">
             
-            {/* Personal Details */}
+            {/* Real Personal Details */}
             <div>
               <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
                 <User size={16} className="text-slate-500" /> Personal Details
@@ -147,60 +208,51 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
               <div className="grid grid-cols-2 md:grid-cols-3 gap-y-6 gap-x-4">
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Phone</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.personal.phone}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.phone}</p>
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Email</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.personal.email}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1 truncate pr-2">{tenant.email}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 font-semibold">Date of Birth</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.personal.dob}</p>
+                  <p className="text-xs text-slate-500 font-semibold">Nationality</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.nationality || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 font-semibold">Gender</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.personal.gender}</p>
+                  <p className="text-xs text-slate-500 font-semibold">Government ID</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.governmentId || 'Not Provided'}</p>
                 </div>
-                <div>
-                  <p className="text-xs text-slate-500 font-semibold">Blood Group</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.personal.bloodGroup}</p>
+                <div className="col-span-2">
+                  <p className="text-xs text-slate-500 font-semibold">Permanent Address</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">
+                    {tenant.address ? `${tenant.address}, ${tenant.city}, ${tenant.state} ${tenant.pincode}` : 'N/A'}
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* Occupation Details */}
+            {/* Real Occupation Details */}
             <div>
               <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-                {tenant.occupation.type === 'Student' ? (
-                  <GraduationCap size={16} className="text-slate-500" /> 
-                ) : (
-                  <Briefcase size={16} className="text-slate-500" />
-                )}
-                Occupation Details
+                <Briefcase size={16} className="text-slate-500" /> Occupation Details
               </h4>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-y-6 gap-x-4">
+              <div className="grid grid-cols-2 gap-y-6 gap-x-4">
                 <div>
-                  <p className="text-xs text-slate-500 font-semibold">
-                    {tenant.occupation.type === 'Student' ? 'University / College' : 'Company Name'}
-                  </p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.occupation.entity}</p>
+                  <p className="text-xs text-slate-500 font-semibold">Company / College Name</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.companyCollegeName || 'N/A'}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 font-semibold">
-                    {tenant.occupation.type === 'Student' ? 'Course / Degree' : 'Job Title'}
-                  </p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.occupation.role}</p>
+                  <p className="text-xs text-slate-500 font-semibold">Occupation Detail</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.occupationDetail || 'N/A'}</p>
                 </div>
-                {tenant.occupation.type !== 'Student' && (
-                  <div>
-                    <p className="text-xs text-slate-500 font-semibold">Income Bracket</p>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{tenant.occupation.incomeRange}</p>
-                  </div>
-                )}
+                <div className="col-span-2">
+                  <p className="text-xs text-slate-500 font-semibold">Company / College Address</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.companyCollegeAddress || 'N/A'}</p>
+                </div>
               </div>
             </div>
 
-            {/* Emergency Contact */}
+            {/* Real Emergency Contact */}
             <div>
               <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
                 <ShieldAlert size={16} className="text-slate-500" /> Emergency Contact
@@ -208,15 +260,15 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
               <div className="grid grid-cols-2 md:grid-cols-3 gap-y-6 gap-x-4">
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Contact Name</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.emergency.name}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.emergencyContactName || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Relationship</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.emergency.relationship}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.emergencyRelationship || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Phone</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.emergency.phone}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.emergencyContactPhone || 'N/A'}</p>
                 </div>
               </div>
             </div>
@@ -227,45 +279,33 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <FileText className="text-slate-700" size={20} />
-              <h3 className="text-lg font-bold text-slate-800">Verified Documents</h3>
+              <h3 className="text-lg font-bold text-slate-800">Uploaded Documents</h3>
             </div>
-            <div className="p-2">
-              <table className="w-full text-left border-collapse">
-                <tbody className="text-sm divide-y divide-slate-50">
-                  {tenant.documents.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-slate-50 transition group">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-indigo-50 text-[#5b52f6] rounded-xl flex items-center justify-center">
-                            <FileText size={18} />
+            <div className="p-6">
+              {(!tenant.documentUrls || tenant.documentUrls.length === 0) ? (
+                <p className="text-sm text-slate-500 text-center py-4">No documents have been uploaded for this tenant yet.</p>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <tbody className="text-sm divide-y divide-slate-50">
+                    {/* Map through real documents if they exist */}
+                    {tenant.documentUrls.map((docUrl: string, idx: number) => (
+                      <tr key={idx} className="hover:bg-slate-50 transition group">
+                        <td className="py-4">
+                          <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 bg-indigo-50 text-[#5b52f6] rounded-xl flex items-center justify-center">
+                              <FileText size={18} />
+                            </div>
+                            <div>
+                              <p className="font-bold text-slate-900">Document {idx + 1}</p>
+                              <Link href={docUrl} target="_blank" className="text-xs text-[#5b52f6] hover:underline">View File</Link>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-bold text-slate-900">{doc.type}</p>
-                            <p className="text-xs text-slate-500 mt-0.5">{doc.name}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        {doc.verified && (
-                          <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full w-max">
-                            <CheckCircle2 size={14} /> Verified
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button className="p-2 text-slate-400 hover:text-[#5b52f6] hover:bg-indigo-50 rounded-lg transition" title="View Document">
-                            <Eye size={18} />
-                          </button>
-                          <button className="p-2 text-slate-400 hover:text-[#5b52f6] hover:bg-indigo-50 rounded-lg transition" title="Download Document">
-                            <Download size={18} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
 

@@ -212,9 +212,13 @@ export default function TenantsPage() {
                           </span>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button className="text-[#5b52f6] font-semibold hover:text-indigo-700 transition">
+                          {/* UPDATED: Changed button to Link so it routes correctly */}
+                          <Link 
+                            href={`/owner/tenants/${tenant.id}`}
+                            className="text-[#5b52f6] font-semibold hover:text-indigo-700 transition"
+                          >
                             View Details
-                          </button>
+                          </Link>
                         </td>
                       </tr>
                     ))
