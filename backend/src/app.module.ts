@@ -18,6 +18,8 @@ import { CloudinaryModule } from './cloudinary/cloudinary.module';
 
 import { TenantDocsModule } from './tenant_docs/tenant_docs.module';
 
+import { BillModule } from './bill/bill.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -35,6 +37,7 @@ import { TenantDocsModule } from './tenant_docs/tenant_docs.module';
     OwnerTenantModule,
     CloudinaryModule,
     TenantDocsModule,
+    BillModule,
   ],
   controllers: [AppController],
   providers: [AppService],

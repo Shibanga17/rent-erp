@@ -155,30 +155,110 @@ export class TenantService {
   }
 
   async getProfile(userId: string) {
-    const user = await this.userModel.findById(userId);
+  const user = await this.userModel.findById(userId);
 
-    if (!user) {
-      throw new NotFoundException(
-        'User not found',
-      );
-    }
-
-    const tenant =
-      await this.tenantModel.findOne({
-        user: user._id,
-      });
-
-    if (!tenant) {
-      throw new NotFoundException(
-        'Tenant profile not found',
-      );
-    }
-
-    return {
-      user,
-      tenant,
-    };
+  if (!user) {
+    throw new NotFoundException(
+      'User not found',
+    );
   }
+
+  const tenant = await this.tenantModel.findOne({
+    user: user._id,
+  });
+
+  if (!tenant) {
+    throw new NotFoundException(
+      'Tenant profile not found',
+    );
+  }
+
+  return {
+    user,
+    tenant,
+  };
+}
+
+async linkTenant(
+  userId: string,
+  linkingCode: string,
+) {
+  const tenant = await this.tenantModel.findOne({
+    linkingCode,
+  });
+
+  if (!tenant) {
+    throw new NotFoundException(
+      'Invalid linking code',
+    );
+  }
+
+  await this.userModel.findByIdAndUpdate(
+    userId,
+    {
+      linkingCode,
+    },
+  );
+
+  return {
+    success: true,
+  };
+}
+
+async getLease(userId: string) {
+  const user = await this.userModel.findById(userId);
+
+  if (!user) {
+    throw new NotFoundException(
+      'User not found',
+    );
+  }
+
+  if (!user.linkingCode) {
+    return null;
+  }
+
+  const tenant = await this.tenantModel
+    .findOne({
+      linkingCode: user.linkingCode,
+    })
+    .populate('propertyId');
+
+  if (!tenant) {
+    user.linkingCode = "";
+    await user.save();
+
+    return null;
+  }
+
+  const property: any = tenant.propertyId;
+
+  return {
+    tenant: {
+      firstName: tenant.firstName,
+      lastName: tenant.lastName,
+      roomNumber: tenant.roomNumber,
+      moveInDate: tenant.moveInDate,
+      leaseEndDate: tenant.leaseEndDate,
+      monthlyRent: tenant.monthlyRent,
+      securityDepositPaid:
+        tenant.securityDepositPaid,
+      linkingCode: tenant.linkingCode,
+    },
+
+    property: {
+      title: property?.title,
+      address:
+        property?.address ??
+        property?.city,
+    },
+
+    lease: {
+      status: tenant.status,
+      pdfUrl: `/owner-tenant/${tenant._id}/lease`,
+    },
+  };
+}
 
   async updateProfile(
     userId: string,

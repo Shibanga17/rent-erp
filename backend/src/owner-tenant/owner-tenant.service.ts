@@ -65,4 +65,17 @@ export class OwnerTenantService {
 
     return doc;
   }
+
+  async getTenantByLinkingCode(code: string): Promise<Tenant> {
+  const tenant = await this.tenantModel
+    .findOne({ linkingCode: code })
+    .populate('propertyId')
+    .exec();
+
+  if (!tenant) {
+    throw new Error('Invalid linking code');
+  }
+
+  return tenant;
+}
 }

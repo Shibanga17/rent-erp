@@ -39,6 +39,8 @@ import type { Response } from 'express';
 import { OwnerTenantService } from './owner-tenant.service';
 import { CreateOwnerTenantDto } from './dto/create-owner-tenant.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'; 
+import { Query } from '@nestjs/common';
+
 
 @Controller('owner-tenant') 
 export class OwnerTenantController {
@@ -70,4 +72,11 @@ export class OwnerTenantController {
     pdfDoc.pipe(res);
     pdfDoc.end();
   }
+
+  @Get('link')
+async getTenantByLinkingCode(
+  @Query('code') code: string,
+) {
+  return this.ownerTenantService.getTenantByLinkingCode(code);
+}
 }

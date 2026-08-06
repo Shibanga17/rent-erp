@@ -101,15 +101,6 @@ export default function PropertyInfo({
                     value={(property.bathrooms ?? "-").toString()}
                 />
 
-                <InfoCard
-                    icon={<Car size={24} />}
-                    label="Parking"
-                    value={
-                        property.parking
-                            ? "Available"
-                            : "Not Available"
-                    }
-                />
 
                 <InfoCard
                     icon={<Ruler size={24} />}
@@ -141,24 +132,6 @@ export default function PropertyInfo({
 
             </div>
 
-            {/* Description */}
-
-            <div className="mt-10 border-t border-slate-200 pt-8">
-
-                <h2 className="text-2xl font-bold text-slate-900">
-
-                    Description
-
-                </h2>
-
-                {/*<p className="mt-4 whitespace-pre-line leading-8 text-slate-600">
-
-                    {property.description ||
-                        "No description provided."}
-
-                </p>*/}
-
-            </div>
 
         </div>
 

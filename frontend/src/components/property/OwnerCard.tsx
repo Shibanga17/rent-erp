@@ -7,14 +7,14 @@ import {
     User,
 } from "lucide-react";
 
-interface Owner {
-    id: string;
+export interface Owner {
+    id?: string;
     name: string;
-    avatar: string;
-    phone: string;
-    email: string;
-    verified: boolean;
-    memberSince: string;
+    avatar?: string;
+    phone?: string;
+    email?: string;
+    verified?: boolean;
+    memberSince?: string;
 }
 
 interface OwnerCardProps {
@@ -76,40 +76,46 @@ export default function OwnerCard({
 
                     <div className="mt-5 space-y-3 text-slate-600">
 
-                        <div className="flex items-center gap-3">
+                        {owner.memberSince && (
+                            <div className="flex items-center gap-3">
 
-                            <Calendar
-                                size={18}
-                                className="text-violet-600"
-                            />
+                                <Calendar
+                                    size={18}
+                                    className="text-violet-600"
+                                />
 
-                            <span>
-                                Member since {owner.memberSince}
-                            </span>
+                                <span>
+                                    Member since {owner.memberSince}
+                                </span>
 
-                        </div>
+                            </div>
+                        )}
 
-                        <div className="flex items-center gap-3">
+                        {owner.phone && (
+                            <div className="flex items-center gap-3">
 
-                            <Phone
-                                size={18}
-                                className="text-violet-600"
-                            />
+                                <Phone
+                                    size={18}
+                                    className="text-violet-600"
+                                />
 
-                            <span>{owner.phone}</span>
+                                <span>{owner.phone}</span>
 
-                        </div>
+                            </div>
+                        )}
 
-                        <div className="flex items-center gap-3">
+                        {owner.email && (
+                            <div className="flex items-center gap-3">
 
-                            <Mail
-                                size={18}
-                                className="text-violet-600"
-                            />
+                                <Mail
+                                    size={18}
+                                    className="text-violet-600"
+                                />
 
-                            <span>{owner.email}</span>
+                                <span>{owner.email}</span>
 
-                        </div>
+                            </div>
+                        )}
 
                     </div>
 
@@ -136,50 +142,6 @@ export default function OwnerCard({
                 </div>
 
             </div>
-
-            {/*
-            ==========================================================
-
-            BACKEND IMPLEMENTATION
-
-            GET /properties/:id
-
-            {
-                owner: {
-                    id,
-                    name,
-                    avatar,
-                    verified,
-                    memberSince
-                }
-            }
-
-            Future Privacy Rules
-
-            Guest User
-                - Name
-                - Verified Status
-
-            Logged-in Tenant
-                - Name
-                - Contact Button
-
-            Accepted Tenant
-                - Full Phone
-                - Email
-
-            Future Features
-
-            - Average response time
-            - Response rate
-            - Number of active listings
-            - Owner rating
-            - Schedule property visit
-            - Report owner
-            - Start chat
-
-            ==========================================================
-            */}
 
         </section>
     );

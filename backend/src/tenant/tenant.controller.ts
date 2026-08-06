@@ -5,6 +5,7 @@ import {
   Patch,
   Req,
   UseGuards,
+  Post,
 } from '@nestjs/common';
 
 import { Request } from 'express';
@@ -35,6 +36,12 @@ export class TenantController {
     );
   }
 
+@Get('lease')
+@UseGuards(JwtAuthGuard)
+getLease(@Req() req: any) {
+  return this.tenantService.getLease(req.user.userId);
+}
+
   @UseGuards(JwtAuthGuard)
   @Get('profile')
   async getProfile(
@@ -49,6 +56,18 @@ export class TenantController {
       req.user.userId,
     );
   }
+
+@Post('link')
+@UseGuards(JwtAuthGuard)
+linkTenant(
+  @Req() req: any,
+  @Body() body: { linkingCode: string },
+) {
+  return this.tenantService.linkTenant(
+    req.user.userId,
+    body.linkingCode,
+  );
+}
 
   @UseGuards(JwtAuthGuard)
   @Patch('profile')

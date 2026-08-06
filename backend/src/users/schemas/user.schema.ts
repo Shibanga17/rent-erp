@@ -78,6 +78,11 @@ export class User {
     default: UserStatus.ACTIVE,
   })
   userStatus: UserStatus;
+
+  @Prop({
+  default: null,
+})
+linkingCode?: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

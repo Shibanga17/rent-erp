@@ -19,7 +19,7 @@ export interface Property {
 
     _id: string;
 
-    ownerId: string;
+    owner: string;
 
     title: string;
 

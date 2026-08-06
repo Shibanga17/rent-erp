@@ -8,10 +8,21 @@ import PropertyInfo from "@/components/property/PropertyInfo";
 import PropertyDescription from "@/components/property/PropertyDescription";
 import PropertyAmenities from "@/components/property/PropertyAmenities";
 import SimilarProperties from "@/components/property/SimilarProperties";
+import OwnerCard from "@/components/property/OwnerCard";
 
 import { Property } from "@/types/property";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
+interface Owner {
+    id?: string;
+    name: string;
+    phone?: string;
+    email?: string;
+    avatar?: string;
+    verified?: boolean;
+    memberSince?: string;
+}
 
 interface PropertyPageProps {
     params: Promise<{
@@ -35,7 +46,24 @@ async function getProperty(
     }
 
     return response.json();
+}
 
+async function getOwner(
+    ownerId: string,
+): Promise<Owner | null> {
+
+    const response = await fetch(
+        `${API_URL}/users/${ownerId}`, // <-- Change if your endpoint is different
+        {
+            cache: "no-store",
+        },
+    );
+
+    if (!response.ok) {
+        return null;
+    }
+
+    return response.json();
 }
 
 async function getSimilarProperties(
@@ -63,7 +91,6 @@ async function getSimilarProperties(
                 item.propertyType === property.propertyType,
         )
         .slice(0, 4);
-
 }
 
 export default async function PropertyPage({
@@ -72,12 +99,16 @@ export default async function PropertyPage({
 
     const { id } = await params;
 
-    const property =
-        await getProperty(id);
+    const property = await getProperty(id);
 
     if (!property) {
         notFound();
     }
+
+    const owner =
+        property.owner
+            ? await getOwner(String(property.owner))
+            : null;
 
     const similarProperties =
         await getSimilarProperties(property);
@@ -98,17 +129,19 @@ export default async function PropertyPage({
                     property={property}
                 />
 
-                {/*<PropertyAmenities
+                <PropertyDescription
                     property={property}
-                />*/}
+                />
 
-                {/*
-                    Uncomment when backend supports owner details.
+                <PropertyAmenities
+                    property={property}
+                />
 
+                {owner && (
                     <OwnerCard
                         owner={owner}
                     />
-                */}
+                )}
 
                 <SimilarProperties
                     properties={similarProperties}
@@ -121,5 +154,4 @@ export default async function PropertyPage({
         </main>
 
     );
-
 }
