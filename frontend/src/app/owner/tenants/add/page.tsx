@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   User, 
@@ -14,18 +15,129 @@ import {
 } from 'lucide-react';
 
 export default function AddTenantPage() {
-  // Mocking the base rent that comes from the property database
-  const BASE_RENT = 15000;
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [properties, setProperties] = useState<any[]>([]);
   
-  const [agreedRent, setAgreedRent] = useState<number | ''>(BASE_RENT);
+  // Base rent updates dynamically based on the selected property
+  const [baseRent, setBaseRent] = useState(15000); 
+  const [agreedRent, setAgreedRent] = useState<number | ''>(baseRent);
   const [electricityType, setElectricityType] = useState('per_unit');
 
+  // Form State
+  const [formData, setFormData] = useState({
+    fullName: "",
+    phone: "",
+    email: "",
+    idType: "aadhar",
+    idNumber: "",
+    propertyId: "",
+    roomNumber: "",
+    moveInDate: "",
+    leaseEndDate: "",
+    securityDepositPaid: "",
+    electricityRate: "",
+    startingMeter: "",
+    fixedElectricity: "",
+    waterCharges: "",
+    parkingFee: ""
+  });
+
   // Check if the owner gave a discount
-  const isDiscounted = agreedRent !== '' && Number(agreedRent) < BASE_RENT;
-  const isIncreased = agreedRent !== '' && Number(agreedRent) > BASE_RENT;
+  const isDiscounted = agreedRent !== '' && Number(agreedRent) < baseRent;
+  const isIncreased = agreedRent !== '' && Number(agreedRent) > baseRent;
+
+  // 1. Fetch properties on page load
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+       const token = localStorage.getItem("access_token");
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/property`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setProperties(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch properties:", err);
+      }
+    };
+    fetchProperties();
+  }, []);
+
+  // 2. Handle generic input changes
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+
+    // If they change the property, update the base rent automatically!
+    if (name === "propertyId") {
+      const selectedProp = properties.find(p => p._id === value);
+      if (selectedProp && selectedProp.monthlyRent) {
+        setBaseRent(selectedProp.monthlyRent);
+        setAgreedRent(selectedProp.monthlyRent); // Reset agreed rent to the new base
+      }
+    }
+  };
+
+  // 3. Submit to the new owner-tenant backend
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+
+    // Split full name into first and last name for the database
+    const nameParts = formData.fullName.split(' ');
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(' ');
+
+    const payload = {
+      firstName,
+      lastName,
+      email: formData.email,
+      phone: formData.phone,
+      governmentId: `${formData.idType.toUpperCase()} - ${formData.idNumber}`,
+      propertyId: formData.propertyId,
+      roomNumber: formData.roomNumber,
+      moveInDate: formData.moveInDate,
+      leaseEndDate: formData.leaseEndDate,
+      monthlyRent: Number(agreedRent),
+      securityDepositPaid: formData.securityDepositPaid ? Number(formData.securityDepositPaid) : (Number(agreedRent) * 2),
+      utilities: {
+        electricityType,
+        electricityRate: Number(formData.electricityRate) || 0,
+        startingMeter: Number(formData.startingMeter) || 0,
+        fixedElectricity: Number(formData.fixedElectricity) || 0,
+        waterCharge: Number(formData.waterCharges) || 0,
+        parkingCharge: Number(formData.parkingFee) || 0,
+      }
+    };
+
+    try {
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/owner-tenant`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) throw new Error("Failed to create tenant");
+      
+      router.push("/owner/tenants"); // Redirect on success
+    } catch (err: any) {
+      setError(err.message || "An error occurred");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+    <form onSubmit={handleSubmit} className="max-w-5xl mx-auto space-y-6 pb-12">
       
       {/* Page Header */}
       <div className="flex items-center justify-between mb-8">
@@ -42,11 +154,17 @@ export default function AddTenantPage() {
           <Link href="/owner/tenants" className="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition shadow-sm">
             Cancel
           </Link>
-          <button className="px-5 py-2.5 bg-[#5b52f6] text-white rounded-xl text-sm font-bold hover:bg-indigo-600 transition shadow-md shadow-indigo-200">
-            Save & Create Lease
+          <button type="submit" disabled={isLoading} className="px-5 py-2.5 bg-[#5b52f6] text-white rounded-xl text-sm font-bold hover:bg-indigo-600 transition shadow-md shadow-indigo-200 disabled:opacity-70">
+            {isLoading ? "Saving..." : "Save & Create Lease"}
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="p-4 mb-6 text-sm text-red-600 border border-red-200 bg-red-50 rounded-xl">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
@@ -63,19 +181,19 @@ export default function AddTenantPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span className="text-red-500">*</span></label>
-                  <input type="text" placeholder="e.g. Rahul Sharma" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input required name="fullName" value={formData.fullName} onChange={handleChange} type="text" placeholder="e.g. Rahul Sharma" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Phone Number <span className="text-red-500">*</span></label>
-                  <input type="tel" placeholder="+91" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input required name="phone" value={formData.phone} onChange={handleChange} type="tel" placeholder="+91" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Email Address</label>
-                  <input type="email" placeholder="rahul@example.com" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input required name="email" value={formData.email} onChange={handleChange} type="email" placeholder="rahul@example.com" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Government ID Type</label>
-                  <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
+                  <select name="idType" value={formData.idType} onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
                     <option value="aadhar">Aadhar Card</option>
                     <option value="pan">PAN Card</option>
                     <option value="passport">Passport</option>
@@ -84,13 +202,13 @@ export default function AddTenantPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">ID Number</label>
-                  <input type="text" placeholder="Enter ID number" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  <input required name="idNumber" value={formData.idNumber} onChange={handleChange} type="text" placeholder="Enter ID number" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 2. Financial Agreements (The Core Magic) */}
+          {/* 2. Financial Agreements */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <IndianRupee className="text-slate-700" size={20} />
@@ -112,13 +230,14 @@ export default function AddTenantPage() {
                       <span className="text-slate-500 font-bold">₹</span>
                     </div>
                     <input 
+                      required
                       type="number" 
                       value={agreedRent}
                       onChange={(e) => setAgreedRent(e.target.value === '' ? '' : Number(e.target.value))}
                       className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-base focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 font-bold text-slate-900" 
                     />
                   </div>
-                  <p className="text-xs text-slate-500 mt-2">Base property rent was ₹{BASE_RENT}</p>
+                  <p className="text-xs text-slate-500 mt-2">Base property rent was ₹{baseRent}</p>
                 </div>
 
                 <div>
@@ -127,18 +246,20 @@ export default function AddTenantPage() {
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                       <span className="text-slate-500 font-bold">₹</span>
                     </div>
-                    {/* Auto-filling to 2x rent just as a smart default, but fully editable */}
                     <input 
+                      name="securityDepositPaid"
                       type="number" 
-                      defaultValue={agreedRent ? Number(agreedRent) * 2 : ''} 
+                      value={formData.securityDepositPaid}
+                      onChange={handleChange}
+                      placeholder={agreedRent ? String(Number(agreedRent) * 2) : ''} 
                       className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-base focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 font-bold text-slate-900" 
                     />
                   </div>
-                  <p className="text-xs text-slate-500 mt-2">Default is 2 months rent</p>
+                  <p className="text-xs text-slate-500 mt-2">Leave blank for default (2 months rent)</p>
                 </div>
               </div>
 
-              {/* Configure Additional Bills (Dynamic based on Property) */}
+              {/* Configure Additional Bills */}
               <div>
                 <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
                   Configure Utility Bills
@@ -168,17 +289,17 @@ export default function AddTenantPage() {
                         <>
                           <div>
                             <label className="block text-xs font-semibold text-slate-600 mb-1">Rate per Unit (₹)</label>
-                            <input type="number" placeholder="e.g. 8.5" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
+                            <input name="electricityRate" value={formData.electricityRate} onChange={handleChange} type="number" placeholder="e.g. 8.5" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-slate-600 mb-1">Starting Meter Reading</label>
-                            <input type="number" placeholder="e.g. 1450" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
+                            <input name="startingMeter" value={formData.startingMeter} onChange={handleChange} type="number" placeholder="e.g. 1450" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
                           </div>
                         </>
                       ) : (
                         <div className="sm:col-span-2">
                           <label className="block text-xs font-semibold text-slate-600 mb-1">Fixed Amount (₹)</label>
-                          <input type="number" placeholder="e.g. 1000" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
+                          <input name="fixedElectricity" value={formData.fixedElectricity} onChange={handleChange} type="number" placeholder="e.g. 1000" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
                         </div>
                       )}
                     </div>
@@ -194,7 +315,7 @@ export default function AddTenantPage() {
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <span className="text-slate-500 font-bold text-sm">₹</span>
                       </div>
-                      <input type="number" placeholder="Fixed Monthly (e.g. 500)" className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
+                      <input name="waterCharges" value={formData.waterCharges} onChange={handleChange} type="number" placeholder="Fixed Monthly" className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
                     </div>
                   </div>
 
@@ -208,7 +329,7 @@ export default function AddTenantPage() {
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <span className="text-slate-500 font-bold text-sm">₹</span>
                       </div>
-                      <input type="number" placeholder="Monthly Fee (e.g. 1000)" className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
+                      <input name="parkingFee" value={formData.parkingFee} onChange={handleChange} type="number" placeholder="Monthly Fee" className="w-full pl-7 pr-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-white" />
                     </div>
                   </div>
 
@@ -231,19 +352,20 @@ export default function AddTenantPage() {
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Select Property</label>
-                <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700 font-bold">
-                  <option value="trident">Trident Hostel</option>
-                  <option value="sunrise">Sunrise Apartments</option>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Select Property <span className="text-red-500">*</span></label>
+                <select required name="propertyId" value={formData.propertyId} onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700 font-bold">
+                  <option value="">Choose a property...</option>
+                  {properties.map((prop) => (
+                    <option key={prop._id} value={prop._id}>
+                      {prop.title} - {prop.city}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Select Room / Unit</label>
-                <select className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700">
-                  <option value="101">Room 101</option>
-                  <option value="102">Room 102 (Occupied)</option>
-                  <option value="205">Room 205</option>
-                </select>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Room / Unit Number <span className="text-red-500">*</span></label>
+                {/* Changed to text input since rooms usually aren't pre-defined dropdowns */}
+                <input required name="roomNumber" value={formData.roomNumber} onChange={handleChange} type="text" placeholder="e.g. 101 or Unit A" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
               </div>
             </div>
           </div>
@@ -256,35 +378,35 @@ export default function AddTenantPage() {
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Start Date</label>
-                <input type="date" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Start Date <span className="text-red-500">*</span></label>
+                <input required name="moveInDate" value={formData.moveInDate} onChange={handleChange} type="date" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">End Date</label>
-                <input type="date" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">End Date <span className="text-red-500">*</span></label>
+                <input required name="leaseEndDate" value={formData.leaseEndDate} onChange={handleChange} type="date" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
               </div>
             </div>
           </div>
 
-          {/* Document Uploads */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          {/* Document Uploads (UI Only for now) */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden opacity-70">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <FileText className="text-slate-700" size={20} />
               <h3 className="text-lg font-bold text-slate-800">Documents</h3>
             </div>
             <div className="p-6">
-              <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-center text-center hover:bg-slate-50 transition cursor-pointer">
+              <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-center text-center hover:bg-slate-50 transition cursor-not-allowed">
                 <div className="w-10 h-10 bg-indigo-50 text-[#5b52f6] rounded-full flex items-center justify-center mb-3">
                   <FileText size={20} />
                 </div>
                 <h4 className="font-bold text-slate-800 text-sm">Upload Lease & ID</h4>
-                <p className="text-xs text-slate-500 mt-1">PDF, JPG, or PNG</p>
+                <p className="text-xs text-slate-500 mt-1">Coming Soon</p>
               </div>
             </div>
           </div>
 
         </div>
       </div>
-    </div>
+    </form>
   );
 }

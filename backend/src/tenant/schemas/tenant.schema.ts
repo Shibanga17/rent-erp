@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
 import { User } from '../../users/schemas/user.schema';
+import { Property } from '../../properties/schemas/property.schema';
 
 export enum Gender {
   MALE = 'Male',
@@ -34,107 +35,132 @@ export type TenantDocument = HydratedDocument<Tenant>;
   timestamps: true,
 })
 export class Tenant {
+  // CRITICAL FIX: Made required: false and added sparse: true
+  // This allows the owner to create tenants manually before the tenant makes an account
   @Prop({
     type: Types.ObjectId,
     ref: User.name,
-    required: true,
+    required: false,
     unique: true,
+    sparse: true,
   })
-  user: Types.ObjectId;
+  user?: Types.ObjectId;
 
   // ==========================
+  // FRIEND'S SIDE (UNTOUCHED)
+  // ==========================
+
   // Identity
-  // ==========================
-
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   aadhaar: string;
 
   @Prop()
   dob: Date;
 
-  @Prop({
-    enum: Gender,
-  })
+  @Prop({ enum: Gender })
   gender: Gender;
 
-  @Prop({
-    enum: BloodGroup,
-  })
+  @Prop({ enum: BloodGroup })
   bloodGroup: BloodGroup;
 
-  @Prop({
-    default: 'Indian',
-  })
+  @Prop({ default: 'Indian' })
   nationality: string;
 
-  // ==========================
   // Occupation
-  // ==========================
-
-  @Prop({
-    enum: OccupationType,
-  })
+  @Prop({ enum: OccupationType })
   occupationType: OccupationType;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   occupationDetail: string;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   companyCollegeName: string;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   companyCollegeAddress: string;
 
-  // ==========================
   // Emergency Contact
-  // ==========================
-
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   emergencyContactName: string;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   emergencyRelationship: string;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   emergencyContactPhone: string;
 
-  // ==========================
   // Address
-  // ==========================
-
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   address: string;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   city: string;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   state: string;
 
-  @Prop({
-    default: '',
-  })
+  @Prop({ default: '' })
   pincode: string;
+
+
+  // ==========================
+  // YOUR FIELDS (OWNER SIDE)
+  // ==========================
+  
+  @Prop({ type: Types.ObjectId, ref: User.name }) 
+  ownerId: Types.ObjectId;
+  
+  @Prop() 
+  firstName: string;
+  
+  @Prop() 
+  lastName: string;
+  
+  @Prop() 
+  email: string;
+  
+  @Prop() 
+  phone: string;
+  
+  @Prop() 
+  governmentId: string; 
+  
+  @Prop({ type: Types.ObjectId, ref: Property.name }) 
+  propertyId: Types.ObjectId;
+  
+  @Prop() 
+  roomNumber: string;
+  
+  @Prop() 
+  moveInDate: string;
+  
+  @Prop() 
+  leaseEndDate: string;
+  
+  @Prop() 
+  monthlyRent: number;
+  
+  @Prop() 
+  securityDepositPaid: number;
+  
+  @Prop({ type: [String], default: [] }) 
+  documentUrls: string[];
+  
+  @Prop({ default: 'Active' }) 
+  status: string;
+  
+  @Prop({ type: Object, default: {} })
+  utilities: {
+    electricityType?: string;
+    electricityRate?: number;
+    startingMeter?: number;
+    fixedElectricity?: number;
+    waterCharge?: number;
+    parkingCharge?: number;
+  };
+
+  @Prop({ default: '' })
+  linkingCode: string;
 }
 
 export const TenantSchema = SchemaFactory.createForClass(Tenant);

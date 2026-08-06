@@ -12,6 +12,7 @@ import { PropertiesModule } from './properties/properties.module';
 import { TenantModule } from './tenant/tenant.module';
 import { UsersModule } from './users/users.module';
 import { LeaseModule } from './lease/lease.module';
+import { OwnerTenantModule } from './owner-tenant/owner-tenant.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { LeaseModule } from './lease/lease.module';
     TenantModule,
     UsersModule,
     LeaseModule,
+    OwnerTenantModule,
   ],
   controllers: [AppController],
   providers: [AppService],

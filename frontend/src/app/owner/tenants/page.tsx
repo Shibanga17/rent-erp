@@ -1,24 +1,84 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Users, Search, Filter, ArrowLeft } from 'lucide-react';
+import { Users, Search, Filter, ArrowLeft, Loader2, Building } from 'lucide-react';
 import PropertySelector from '@/components/property/PropertySelector';
 
 export default function TenantsPage() {
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
+  const [properties, setProperties] = useState<any[]>([]);
+  const [allTenants, setAllTenants] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
 
-  const properties = [
-    { id: 'all', name: 'All Properties', location: 'Overview', tenantCount: 58 },
-    { id: 'p1', name: 'Trident', location: 'North Campus', tenantCount: 45 },
-    { id: 'p2', name: 'Sunrise Apts', location: 'Downtown', tenantCount: 12 },
-    { id: 'p3', name: 'Oakwood Villa', location: 'West End', tenantCount: 1 },
-  ];
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const token = localStorage.getItem("access_token");
+        const headers = { Authorization: `Bearer ${token}` };
 
-  const allTenants = [
-    { id: 'T-101', name: 'Rahul Sharma', occupation: 'Employed', phone: '+91 98765 43210', email: 'rahul@example.com', propertyId: 'p2', propertyName: 'Sunrise Apts', unit: '4B', status: 'Active' },
-    { id: 'T-102', name: 'Priya Patel', occupation: 'Student', phone: '+91 87654 32109', email: 'priya@example.com', propertyId: 'p1', propertyName: 'Trident', unit: '102', status: 'Active' },
-    { id: 'T-103', name: 'Aarav Kumar', occupation: 'Student', phone: '+91 99887 76655', email: 'aarav@example.com', propertyId: 'p1', propertyName: 'Trident', unit: '205', status: 'Expiring Soon' },
-  ];
+        // 1. Fetch Properties (Separated for safety!)
+        const propsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/property`, { headers });
+        let propsData = [];
+        if (propsRes.ok) {
+          propsData = await propsRes.json();
+        } else {
+          console.error("Property fetch failed:", propsRes.status);
+          setApiError("Failed to load properties.");
+        }
+
+        // 2. Fetch Tenants (Separated for safety!)
+        const tenantsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/owner-tenant`, { headers });
+        let tenantsData = [];
+        if (tenantsRes.ok) {
+          tenantsData = await tenantsRes.json();
+        } else {
+          console.error("Tenant fetch failed:", tenantsRes.status);
+          // Don't crash the UI if tenants fail, just log it.
+        }
+
+        // 3. Format Tenants
+        const formattedTenants = tenantsData.map((t: any) => ({
+          id: t._id,
+          name: `${t.firstName} ${t.lastName}`,
+          occupation: 'Tenant',
+          phone: t.phone,
+          email: t.email,
+          propertyId: t.propertyId?._id || t.propertyId,
+          propertyName: t.propertyId?.title || 'Unknown Property',
+          unit: t.roomNumber,
+          status: t.status || 'Active'
+        }));
+        setAllTenants(formattedTenants);
+
+        // 4. Format Properties
+        const formattedProps = propsData.map((p: any) => ({
+          id: p._id,
+          name: p.title,
+          location: `${p.city || ''} ${p.state || ''}`.trim() || 'No Location',
+          tenantCount: formattedTenants.filter((t: any) => t.propertyId === p._id).length
+        }));
+
+        // 5. Set State (Only add "All Properties" if there are actual properties)
+        if (formattedProps.length > 0) {
+          setProperties([
+            { id: 'all', name: 'All Properties', location: 'Overview', tenantCount: formattedTenants.length },
+            ...formattedProps
+          ]);
+        } else {
+          setProperties([]); // Explicitly empty
+        }
+
+      } catch (err: any) {
+        console.error("Network Error:", err);
+        setApiError("Could not connect to the backend server.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const filteredTenants = selectedPropertyId === 'all' 
     ? allTenants 
@@ -26,10 +86,42 @@ export default function TenantsPage() {
 
   const activePropertyName = properties.find(p => p.id === selectedPropertyId)?.name;
 
+  if (isLoading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center text-[#5b52f6]">
+        <Loader2 className="animate-spin" size={40} />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-12">
       
-      {!selectedPropertyId ? (
+      {/* ERROR BANNER */}
+      {apiError && (
+        <div className="bg-red-50 border border-red-200 text-red-600 px-6 py-4 rounded-xl font-medium">
+          {apiError} Check your backend terminal to see if it crashed!
+        </div>
+      )}
+
+      {/* EMPTY STATE: IF DB RETURNS NO PROPERTIES */}
+      {!selectedPropertyId && properties.length === 0 && !apiError ? (
+        <div className="flex flex-col items-center justify-center bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm">
+          <div className="w-16 h-16 bg-indigo-50 text-[#5b52f6] rounded-2xl flex items-center justify-center mb-4">
+            <Building size={32} />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-800 mb-2">No Properties Found</h2>
+          <p className="text-slate-500 mb-6 max-w-md">
+            You need to add a property before you can start assigning tenants to it.
+          </p>
+          <Link 
+            href="/owner/properties/add" // Adjust this link to match your "Add Property" route!
+            className="bg-[#5b52f6] text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-600 transition shadow-md shadow-indigo-200"
+          >
+            + Add Your First Property
+          </Link>
+        </div>
+      ) : !selectedPropertyId ? (
         <PropertySelector 
           properties={properties} 
           onSelect={setSelectedPropertyId} 
@@ -37,7 +129,6 @@ export default function TenantsPage() {
       ) : (
         <div className="animate-in fade-in slide-in-from-right-4 duration-300">
           
-          {/* Header for the Table View */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
               <button 
@@ -60,7 +151,6 @@ export default function TenantsPage() {
             </Link>
           </div>
 
-          {/* Search & Filter Bar */}
           <div className="flex gap-4 mb-6">
             <div className="flex-1 relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
@@ -75,7 +165,6 @@ export default function TenantsPage() {
             </button>
           </div>
 
-          {/* Tenants Directory Table */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -89,43 +178,47 @@ export default function TenantsPage() {
                   </tr>
                 </thead>
                 <tbody className="text-sm divide-y divide-slate-50">
-                  {filteredTenants.map((tenant) => (
-                    <tr key={tenant.id} className="hover:bg-slate-50/80 transition group">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-indigo-50 text-[#5b52f6] flex items-center justify-center font-bold text-sm">
-                            {tenant.name.split(' ').map(n => n[0]).join('')}
-                          </div>
-                          <div>
-                            <p className="font-bold text-slate-900">{tenant.name}</p>
-                            <p className="text-xs text-slate-500 mt-0.5">{tenant.occupation}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-medium text-slate-700">{tenant.phone}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">{tenant.email}</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-slate-900">{tenant.propertyName}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Unit: {tenant.unit}</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide uppercase ${
-                          tenant.status === 'Active' ? 'bg-emerald-50 text-emerald-600' :
-                          tenant.status === 'Expiring Soon' ? 'bg-amber-50 text-amber-600' :
-                          'bg-slate-100 text-slate-600'
-                        }`}>
-                          {tenant.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button className="text-[#5b52f6] font-semibold hover:text-indigo-700 transition">
-                          View Details
-                        </button>
+                  {filteredTenants.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-12 text-center text-slate-500 font-medium">
+                        No tenants found for this property. Click "Add Tenant" to get started!
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredTenants.map((tenant) => (
+                      <tr key={tenant.id} className="hover:bg-slate-50/80 transition group">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-indigo-50 text-[#5b52f6] flex items-center justify-center font-bold text-sm">
+                              {tenant.name.split(' ').map((n: string) => n[0]).join('')}
+                            </div>
+                            <div>
+                              <p className="font-bold text-slate-900">{tenant.name}</p>
+                              <p className="text-xs text-slate-500 mt-0.5">{tenant.occupation}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="font-medium text-slate-700">{tenant.phone}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">{tenant.email}</p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="font-bold text-slate-900">{tenant.propertyName}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">Unit: {tenant.unit}</p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide uppercase bg-emerald-50 text-emerald-600`}>
+                            {tenant.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <button className="text-[#5b52f6] font-semibold hover:text-indigo-700 transition">
+                            View Details
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
