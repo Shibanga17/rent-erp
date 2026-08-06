@@ -55,7 +55,7 @@ export default function Navbar() {
 
                     <Link
                         href="/"
-                        className="rounded-lg bg-white/15 px-4 py-2 font-medium text-white transition hover:bg-white/25"
+                        className="rounded-lg px-4 py-2 font-medium text-violet-100 transition hover:bg-white/10 hover:text-white"
                     >
                         Home
                     </Link>
@@ -107,8 +107,8 @@ export default function Navbar() {
                             <Link
                                 href={
                                     user?.role === "OWNER"
-                                        ? "/owner/dashboard"
-                                        : "/dashboard"
+                                        ? "/owner"
+                                        : "/tenants"
                                 }
                                 className="rounded-lg bg-white px-4 py-2 font-semibold text-violet-700 shadow-md transition hover:bg-violet-50"
                             >
