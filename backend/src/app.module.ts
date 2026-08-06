@@ -14,6 +14,10 @@ import { UsersModule } from './users/users.module';
 import { LeaseModule } from './lease/lease.module';
 import { OwnerTenantModule } from './owner-tenant/owner-tenant.module';
 
+import { CloudinaryModule } from './cloudinary/cloudinary.module';
+
+import { TenantDocsModule } from './tenant_docs/tenant_docs.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -29,6 +33,8 @@ import { OwnerTenantModule } from './owner-tenant/owner-tenant.module';
     UsersModule,
     LeaseModule,
     OwnerTenantModule,
+    CloudinaryModule,
+    TenantDocsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

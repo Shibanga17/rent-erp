@@ -37,9 +37,18 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 
 packages for backend (nest.js)
+npm install @nestjs/config
 npm install @nestjs/mongoose mongoose
 npm install @nestjs/jwt passport passport-jwt
 npm install @nestjs/passport
 npm install bcrypt
 npm install class-validator class-transformer
 npm install --save-dev @types/bcrypt
+
+npm install @nestjs/passport passport passport-jwt
+npm install -D @types/passport-jwt
+
+npm install @nestjs/mapped-types
+
+npm install cloudinary multer multer-storage-cloudinary
+npm install -D @types/multer

@@ -38,7 +38,10 @@ const handleLogout = () => {
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500 flex items-center justify-center shadow-[0_0_15px_rgba(139,92,246,0.4)]">
             <Home size={20} className="text-white" />
           </div>
-          <span className="text-xl font-extrabold text-white tracking-wide">RentERP</span>
+                    <nav>
+          
+          <Link href="/"className="text-xl font-extrabold text-white tracking-wide">RentERP</Link>
+          </nav> 
         </div>
       </div>
 

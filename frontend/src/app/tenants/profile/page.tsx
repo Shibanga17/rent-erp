@@ -18,6 +18,8 @@ import {
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { TenantDocument } from '@/types/document';
+import DocumentUploader from '@/components/profile/DocumentUploader';
 import { useRouter } from 'next/navigation';
 
 interface ProfileResponse {
@@ -68,28 +70,73 @@ export default function ProfilePage() {
   const [error, setError] =
     useState('');
 
-  const documents: any[] = [];
+  const [documents, setDocuments] =
+    useState<TenantDocument[]>([]);
 
-  useEffect(() => {
-    async function loadProfile() {
-      try {
-        const data =
-          await api<ProfileResponse>(
-            '/tenants/profile'
-          );
+    async function loadDocuments() {
 
-        setProfile(data);
-      } catch {
-        setError(
-          'Failed to load profile.'
-        );
-      } finally {
-        setLoading(false);
-      }
+        try {
+
+            const docs =
+                await api<TenantDocument[]>(
+                    "/tenant_docs"
+                );
+
+            setDocuments(docs);
+
+        } catch (err) {
+
+            console.error(err);
+
+        }
+
     }
 
-    loadProfile();
-  }, []);
+useEffect(() => {
+
+    async function loadProfile() {
+
+        try {
+
+            const data =
+                await api<ProfileResponse>(
+                    "/tenants/profile"
+                );
+
+            setProfile(data);
+
+        } catch {
+
+            setError(
+                "Failed to load profile."
+            );
+
+        }
+
+    }
+
+
+
+    async function initialize() {
+
+        try {
+
+            await Promise.all([
+                loadProfile(),
+                loadDocuments(),
+            ]);
+
+        } finally {
+
+            setLoading(false);
+
+        }
+
+    }
+
+    initialize();
+
+}, []);
 
   if (loading) {
     return (
@@ -185,16 +232,14 @@ export default function ProfilePage() {
           My Profile
         </h2>
 
-        <button
-          onClick={() =>
-            router.push(
-              '/tenants/profile/edit'
-            )
-          }
-          className="bg-white border border-slate-200 text-slate-700 px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50 transition shadow-sm"
-        >
-          Edit Profile
-        </button>
+  <button
+    onClick={() =>
+      router.push("/tenants/profile/edit")
+    }
+    className="bg-white border border-slate-200 text-slate-700 px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50 transition shadow-sm"
+  >
+    Edit Profile
+  </button>
 
       </div>
 
@@ -559,20 +604,10 @@ export default function ProfilePage() {
 
           </div>
 
-          <button
-            onClick={() =>
-              router.push(
-                '/tenants/profile/edit',
-              )
-            }
-            className="flex items-center gap-2 bg-[#5b52f6] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-600 transition shadow-sm"
-          >
-
-            <UploadCloud size={16} />
-
-            Upload File
-
-          </button>
+{/*correct*/}
+<DocumentUploader
+    onUploaded={loadDocuments}
+/>
 
         </div>
 
@@ -601,20 +636,7 @@ export default function ProfilePage() {
 
             </p>
 
-            <button
-              onClick={() =>
-                router.push(
-                  '/tenants/profile/edit',
-                )
-              }
-              className="mt-6 inline-flex items-center gap-2 bg-[#5b52f6] text-white px-5 py-3 rounded-xl hover:bg-indigo-600 transition"
-            >
 
-              <UploadCloud size={18} />
-
-              Upload Documents
-
-            </button>
 
           </div>
 
@@ -661,13 +683,13 @@ export default function ProfilePage() {
                 {documents.map((doc: any) => (
 
                   <tr
-                    key={doc.id}
+                    key={doc._id}
                     className="hover:bg-slate-50 group"
                   >
 
                     <td className="px-6 py-4">
 
-                      {doc.name}
+                      {doc.originalName}
 
                     </td>
 
@@ -679,7 +701,7 @@ export default function ProfilePage() {
 
                     <td className="px-6 py-4">
 
-                      {doc.date}
+                      {new Date(doc.createdAt).toLocaleDateString()}
 
                     </td>
 
@@ -687,17 +709,53 @@ export default function ProfilePage() {
 
                       <div className="flex justify-end gap-2">
 
-                        <button className="p-2 hover:bg-slate-100 rounded-lg">
+<button
+    onClick={() =>
+        window.open(doc.url, "_blank")
+    }
+    className="p-2 hover:bg-slate-100 rounded-lg"
+>
 
-                          <Eye size={18} />
+    <Eye size={18} />
 
-                        </button>
+</button>
 
-                        <button className="p-2 hover:bg-slate-100 rounded-lg">
+<button
+    onClick={() =>
+        window.open(doc.url, "_blank")
+    }
+    className="p-2 hover:bg-slate-100 rounded-lg"
+>
 
-                          <Download size={18} />
+    <Download size={18} />
 
-                        </button>
+</button>
+
+<button
+    onClick={async () => {
+
+        if (
+            !confirm(
+                "Delete this document?"
+            )
+        ) return;
+
+        await api(
+            `/tenant_docs/${doc._id}`,
+            {
+                method: "DELETE",
+            }
+        );
+
+        loadDocuments();
+
+    }}
+    className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+>
+
+    Delete
+
+</button>
 
                       </div>
 
