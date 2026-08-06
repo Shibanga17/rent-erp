@@ -1,29 +1,49 @@
-import { Controller, Post, Body, Get, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/common';
 import { PropertiesService } from './properties.service';
-import { CreatePropertyDto } from './dto/create-property.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard'; 
 
-// Changed to 'property' to match your frontend fetch URL perfectly
 @Controller('property') 
 export class PropertiesController {
   constructor(private readonly propertiesService: PropertiesService) {}
 
+  // 1. CREATE PROPERTY
   @Post()
-  create(@Body() createPropertyDto: CreatePropertyDto) {
+  createProperty(@Body() createPropertyDto: any) {
     return this.propertiesService.create(createPropertyDto);
   }
-  
+
+  // 2. GET ALL PROPERTIES
   @Get()
-  findAll() {
+  findAllProperties() {
     return this.propertiesService.findAll();
   }
 
+  // -------------------------------------------------------------
+  // STATIC ROUTES 
+  // -------------------------------------------------------------
+
+  // 3. GET "MY" PROPERTIES
+  @UseGuards(JwtAuthGuard) 
+  @Get('my')
+  getMyProperties(@Req() req: any) {
+    // FIXED: Changed from findMyProperties to findAllByOwner
+    return this.propertiesService.findAllByOwner(req.user.userId);
+  }
+
+  // 4. GET BY OWNER ID
   @Get('owner/:ownerId')
-  findAllByOwner(@Param('ownerId') ownerId: string) {
+  getPropertiesByOwner(@Param('ownerId') ownerId: string) {
+    // FIXED: Changed from findByOwner to findAllByOwner
     return this.propertiesService.findAllByOwner(ownerId);
   }
 
+  // -------------------------------------------------------------
+  // DYNAMIC ROUTES
+  // -------------------------------------------------------------
+
+  // 5. GET SINGLE PROPERTY BY ID
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  getSingleProperty(@Param('id') id: string) {
     return this.propertiesService.findOne(id);
   }
 }
