@@ -11,7 +11,10 @@ import {
   Droplets, 
   Car,
   CalendarDays,
-  FileText
+  FileText,
+  Briefcase,
+  ShieldAlert,
+  MapPin
 } from 'lucide-react';
 
 export default function AddTenantPage() {
@@ -32,6 +35,17 @@ export default function AddTenantPage() {
     email: "",
     idType: "aadhar",
     idNumber: "",
+    nationality: "",
+    address: "",
+    city: "",
+    state: "",
+    pincode: "",
+    companyCollegeName: "",
+    occupationDetail: "",
+    companyCollegeAddress: "",
+    emergencyContactName: "",
+    emergencyRelationship: "",
+    emergencyContactPhone: "",
     propertyId: "",
     roomNumber: "",
     moveInDate: "",
@@ -99,6 +113,17 @@ export default function AddTenantPage() {
       email: formData.email,
       phone: formData.phone,
       governmentId: `${formData.idType.toUpperCase()} - ${formData.idNumber}`,
+      nationality: formData.nationality,
+      address: formData.address,
+      city: formData.city,
+      state: formData.state,
+      pincode: formData.pincode,
+      companyCollegeName: formData.companyCollegeName,
+      occupationDetail: formData.occupationDetail,
+      companyCollegeAddress: formData.companyCollegeAddress,
+      emergencyContactName: formData.emergencyContactName,
+      emergencyRelationship: formData.emergencyRelationship,
+      emergencyContactPhone: formData.emergencyContactPhone,
       propertyId: formData.propertyId,
       roomNumber: formData.roomNumber,
       moveInDate: formData.moveInDate,
@@ -204,11 +229,87 @@ export default function AddTenantPage() {
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">ID Number</label>
                   <input required name="idNumber" value={formData.idNumber} onChange={handleChange} type="text" placeholder="Enter ID number" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
                 </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Nationality</label>
+                  <input name="nationality" value={formData.nationality} onChange={handleChange} type="text" placeholder="e.g. Indian" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+
+                {/* Permanent Address Block */}
+                <div className="md:col-span-2 pt-4 border-t border-slate-100">
+                  <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <MapPin size={16} className="text-slate-500" /> Permanent Address
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="md:col-span-3">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Street Address</label>
+                      <input name="address" value={formData.address} onChange={handleChange} type="text" placeholder="123 Main St, Apt 4B" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">City</label>
+                      <input name="city" value={formData.city} onChange={handleChange} type="text" placeholder="City" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">State</label>
+                      <input name="state" value={formData.state} onChange={handleChange} type="text" placeholder="State" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Pincode</label>
+                      <input name="pincode" value={formData.pincode} onChange={handleChange} type="text" placeholder="Zip/Pin" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* 2. Financial Agreements */}
+          {/* 2. Occupation & Emergency Details */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+              <Briefcase className="text-slate-700" size={20} />
+              <h3 className="text-lg font-bold text-slate-800">Background & Emergency</h3>
+            </div>
+            <div className="p-6 md:p-8 space-y-8">
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Company / College Name</label>
+                  <input name="companyCollegeName" value={formData.companyCollegeName} onChange={handleChange} type="text" placeholder="e.g. TechCorp Solutions" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Occupation Details</label>
+                  <input name="occupationDetail" value={formData.occupationDetail} onChange={handleChange} type="text" placeholder="e.g. Software Engineer" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Company / College Address</label>
+                  <input name="companyCollegeAddress" value={formData.companyCollegeAddress} onChange={handleChange} type="text" placeholder="Office or Campus location" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                </div>
+              </div>
+
+              {/* Emergency Contact Block */}
+              <div className="pt-6 border-t border-slate-100">
+                <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <ShieldAlert size={16} className="text-slate-500" /> Emergency Contact
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Contact Name</label>
+                    <input name="emergencyContactName" value={formData.emergencyContactName} onChange={handleChange} type="text" placeholder="Full Name" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Relationship</label>
+                    <input name="emergencyRelationship" value={formData.emergencyRelationship} onChange={handleChange} type="text" placeholder="e.g. Mother" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
+                    <input name="emergencyContactPhone" value={formData.emergencyContactPhone} onChange={handleChange} type="tel" placeholder="+91" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50" />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          {/* 3. Financial Agreements */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
               <IndianRupee className="text-slate-700" size={20} />
@@ -364,7 +465,6 @@ export default function AddTenantPage() {
               </div>
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Room / Unit Number <span className="text-red-500">*</span></label>
-                {/* Changed to text input since rooms usually aren't pre-defined dropdowns */}
                 <input required name="roomNumber" value={formData.roomNumber} onChange={handleChange} type="text" placeholder="e.g. 101 or Unit A" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 bg-slate-50/50 text-slate-700" />
               </div>
             </div>
