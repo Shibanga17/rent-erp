@@ -17,4 +17,28 @@ export class OwnerService {
       user: userId,
     });
   }
+
+
+  // ============================================================
+  // PROPERTY OWNER DISPLAY - ADDED FOR PROPERTY DETAILS PAGE
+  // ============================================================
+  // Resolves Property.owner (Owner._id) to the associated User.
+  // This section is isolated from the existing Owner logic.
+  // ============================================================
+
+  async findById(ownerId: string) {
+    return this.ownerModel
+      .findById(ownerId)
+      .populate(
+        'user',
+        'name phone email profilePicture email_verified createdAt',
+      )
+      .exec();
+  }
+
+  // ============================================================
+  // END PROPERTY OWNER DISPLAY
+  // ============================================================
+
+
 }

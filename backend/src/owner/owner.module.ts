@@ -1,8 +1,14 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
-import { Owner, OwnerSchema } from './schemas/owner.schema';
+import {
+  Owner,
+  OwnerSchema,
+} from './schemas/owner.schema';
+
 import { OwnerService } from './owner.service';
+
+import { OwnerController } from './owner.controller';
 
 @Module({
   imports: [
@@ -13,7 +19,25 @@ import { OwnerService } from './owner.service';
       },
     ]),
   ],
-  providers: [OwnerService],
-  exports: [OwnerService],
+
+  // ============================================================
+  // PROPERTY OWNER DISPLAY - ADDED FOR PROPERTY DETAILS PAGE
+  // ============================================================
+
+  controllers: [
+    OwnerController,
+  ],
+
+  // ============================================================
+  // END PROPERTY OWNER DISPLAY
+  // ============================================================
+
+  providers: [
+    OwnerService,
+  ],
+
+  exports: [
+    OwnerService,
+  ],
 })
 export class OwnerModule {}

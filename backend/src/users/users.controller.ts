@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Param,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -20,7 +21,8 @@ export class UsersController {
   @UseGuards(JwtAuthGuard)
   @Get('me')
   async getCurrentUser(
-    @Req() req: Request & {
+    @Req()
+    req: Request & {
       user: {
         userId: string;
       };
@@ -28,6 +30,16 @@ export class UsersController {
   ) {
     return this.usersService.findCurrentUser(
       req.user.userId,
+    );
+  }
+
+  // Get public owner information
+  @Get(':id')
+  async getUserById(
+    @Param('id') id: string,
+  ) {
+    return this.usersService.findPublicUser(
+      id,
     );
   }
 }

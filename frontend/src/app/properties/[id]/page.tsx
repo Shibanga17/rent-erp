@@ -12,7 +12,8 @@ import OwnerCard from "@/components/property/OwnerCard";
 
 import { Property } from "@/types/property";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+const API_URL =
+    process.env.NEXT_PUBLIC_API_URL!;
 
 interface Owner {
     id?: string;
@@ -33,7 +34,6 @@ interface PropertyPageProps {
 async function getProperty(
     id: string,
 ): Promise<Property | null> {
-
     const response = await fetch(
         `${API_URL}/property/${id}`,
         {
@@ -51,9 +51,8 @@ async function getProperty(
 async function getOwner(
     ownerId: string,
 ): Promise<Owner | null> {
-
     const response = await fetch(
-        `${API_URL}/users/${ownerId}`, // <-- Change if your endpoint is different
+        `${API_URL}/owners/${ownerId}`,
         {
             cache: "no-store",
         },
@@ -63,13 +62,45 @@ async function getOwner(
         return null;
     }
 
-    return response.json();
+    const ownerData =
+        await response.json();
+
+    const user = ownerData.user;
+
+    if (!user) {
+        return null;
+    }
+
+    return {
+        id: user._id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email,
+
+        avatar:
+            user.profilePicture,
+
+        verified:
+            user.email_verified,
+
+        memberSince:
+            user.createdAt
+                ? new Date(
+                      user.createdAt,
+                  ).toLocaleDateString(
+                      "en-IN",
+                      {
+                          month: "long",
+                          year: "numeric",
+                      },
+                  )
+                : undefined,
+    };
 }
 
 async function getSimilarProperties(
     property: Property,
 ): Promise<Property[]> {
-
     const response = await fetch(
         `${API_URL}/property`,
         {
@@ -87,8 +118,10 @@ async function getSimilarProperties(
     return properties
         .filter(
             (item) =>
-                item._id !== property._id &&
-                item.propertyType === property.propertyType,
+                item._id !==
+                    property._id &&
+                item.propertyType ===
+                    property.propertyType,
         )
         .slice(0, 4);
 }
@@ -96,25 +129,34 @@ async function getSimilarProperties(
 export default async function PropertyPage({
     params,
 }: PropertyPageProps) {
-
     const { id } = await params;
 
-    const property = await getProperty(id);
+    const property =
+        await getProperty(id);
 
     if (!property) {
         notFound();
     }
 
+    /*
+     * Property stores the owner as ownerId.
+     */
+
     const owner =
         property.owner
-            ? await getOwner(String(property.owner))
+            ? await getOwner(
+                  String(
+                      property.owner,
+                  ),
+              )
             : null;
 
     const similarProperties =
-        await getSimilarProperties(property);
+        await getSimilarProperties(
+            property,
+        );
 
     return (
-
         <main className="min-h-screen bg-slate-50">
 
             <Navbar />
@@ -122,7 +164,9 @@ export default async function PropertyPage({
             <div className="mx-auto max-w-7xl space-y-10 px-6 py-12">
 
                 <PropertyGallery
-                    images={property.images}
+                    images={
+                        property.images
+                    }
                 />
 
                 <PropertyInfo
@@ -144,7 +188,9 @@ export default async function PropertyPage({
                 )}
 
                 <SimilarProperties
-                    properties={similarProperties}
+                    properties={
+                        similarProperties
+                    }
                 />
 
             </div>
@@ -152,6 +198,5 @@ export default async function PropertyPage({
             <Footer />
 
         </main>
-
     );
 }

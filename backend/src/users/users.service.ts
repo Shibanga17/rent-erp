@@ -70,4 +70,22 @@ export class UsersService {
 
     return user;
   }
+
+async findPublicUser(id: string) {
+  const user =
+    await this.userModel
+      .findById(id)
+      .select(
+        'name phone email profilePicture email_verified createdAt',
+      );
+
+  if (!user) {
+    throw new NotFoundException(
+      'User not found.',
+    );
+  }
+
+  return user;
+}
+
 }

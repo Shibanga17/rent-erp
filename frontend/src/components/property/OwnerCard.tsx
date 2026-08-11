@@ -1,3 +1,4 @@
+"use client";
 import {
     BadgeCheck,
     Calendar,
@@ -24,6 +25,30 @@ interface OwnerCardProps {
 export default function OwnerCard({
     owner,
 }: OwnerCardProps) {
+    const contactOwner = () => {
+        if (!owner.phone) {
+            return;
+        }
+
+        window.location.href = `tel:${owner.phone}`;
+    };
+
+    const sendMessage = () => {
+        if (!owner.email) {
+            return;
+        }
+
+        const subject = encodeURIComponent(
+            `Inquiry about your property`,
+        );
+
+        const body = encodeURIComponent(
+            `Hello ${owner.name},\n\nI am interested in your property and would like to know more about it.\n\nThank you.`,
+        );
+
+        window.location.href = `mailto:${owner.email}?subject=${subject}&body=${body}`;
+    };
+
     return (
         <section className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
 
@@ -85,7 +110,8 @@ export default function OwnerCard({
                                 />
 
                                 <span>
-                                    Member since {owner.memberSince}
+                                    Member since{" "}
+                                    {owner.memberSince}
                                 </span>
 
                             </div>
@@ -99,7 +125,9 @@ export default function OwnerCard({
                                     className="text-violet-600"
                                 />
 
-                                <span>{owner.phone}</span>
+                                <span>
+                                    {owner.phone}
+                                </span>
 
                             </div>
                         )}
@@ -112,7 +140,9 @@ export default function OwnerCard({
                                     className="text-violet-600"
                                 />
 
-                                <span>{owner.email}</span>
+                                <span>
+                                    {owner.email}
+                                </span>
 
                             </div>
                         )}
@@ -125,18 +155,26 @@ export default function OwnerCard({
 
                 <div className="flex flex-col gap-4">
 
-                    <button className="rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white transition hover:bg-violet-700">
-
-                        Contact Owner
-
+                    <button
+                        type="button"
+                        onClick={contactOwner}
+                        disabled={!owner.phone}
+                        className="rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <span className="flex items-center justify-center gap-2">
+                            <Phone size={18} />
+                            Contact Owner
+                        </span>
                     </button>
 
-                    <button className="flex items-center justify-center gap-2 rounded-xl border border-violet-600 px-6 py-3 font-semibold text-violet-600 transition hover:bg-violet-50">
-
+                    <button
+                        type="button"
+                        onClick={sendMessage}
+                        disabled={!owner.email}
+                        className="flex items-center justify-center gap-2 rounded-xl border border-violet-600 px-6 py-3 font-semibold text-violet-600 transition hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
                         <MessageCircle size={18} />
-
                         Send Message
-
                     </button>
 
                 </div>
