@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Property, PropertyDocument } from './schemas/property.schema';
 import { CreatePropertyDto } from './dto/create-property.dto';
 
@@ -10,10 +10,53 @@ export class PropertiesService {
     @InjectModel(Property.name) private propertyModel: Model<PropertyDocument>,
   ) {}
 
-  async create(createPropertyDto: CreatePropertyDto): Promise<Property> {
+  /*async create(createPropertyDto: CreatePropertyDto): Promise<Property> {
     const createdProperty = new this.propertyModel(createPropertyDto);
     return createdProperty.save();
+  } This is old code */
+
+  // new create()
+
+  async create(
+  createPropertyDto: CreatePropertyDto,
+  userId: string,
+): Promise<Property> {
+
+  if(!userId) {
+    throw new Error(
+      'Authenticated user ID is missing.',
+    );
   }
+
+  if (!Types.ObjectId.isValid(userId))  {
+    throw new Error(
+      'Authenticated user ID is invalid.',
+    );
+  }
+  const createdProperty =
+    new this.propertyModel({
+      ...createPropertyDto,
+
+      // ============================================================
+      // PROPERTY OWNER - DERIVED FROM AUTHENTICATED USER
+      // ============================================================
+
+      owner: new Types.ObjectId(userId),
+
+      // ============================================================
+      // END PROPERTY OWNER
+      // ============================================================
+    });
+
+
+    const savedProperty =
+  await createdProperty.save();
+
+
+return savedProperty;
+
+  return createdProperty.save();
+}
 
   async findAll(): Promise<Property[]> {
     // This tells MongoDB to find all properties and return them

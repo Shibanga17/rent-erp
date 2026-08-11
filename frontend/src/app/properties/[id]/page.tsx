@@ -52,7 +52,7 @@ async function getOwner(
     ownerId: string,
 ): Promise<Owner | null> {
     const response = await fetch(
-        `${API_URL}/owners/${ownerId}`,
+        `${API_URL}/users/${ownerId}`,
         {
             cache: "no-store",
         },
@@ -62,10 +62,9 @@ async function getOwner(
         return null;
     }
 
-    const ownerData =
+    const user =
         await response.json();
 
-    const user = ownerData.user;
 
     if (!user) {
         return null;

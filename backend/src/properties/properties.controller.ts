@@ -7,10 +7,25 @@ export class PropertiesController {
   constructor(private readonly propertiesService: PropertiesService) {}
 
   // 1. CREATE PROPERTY
-  @Post()
+  /*@Post()
   createProperty(@Body() createPropertyDto: any) {
     return this.propertiesService.create(createPropertyDto);
-  }
+  } this is old code */
+
+  // new create Property
+
+  @UseGuards(JwtAuthGuard)
+@Post()
+createProperty(
+  @Req() req: any,
+  @Body() createPropertyDto: any,
+) {
+
+  return this.propertiesService.create(
+    createPropertyDto,
+    req.user.userId,
+  );
+}
 
   // 2. GET ALL PROPERTIES
   @Get()

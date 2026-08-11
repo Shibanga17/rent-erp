@@ -44,8 +44,10 @@ export class Property {
   @Prop([String]) amenities: string[];
   @Prop([String]) images: string[];
 
-  // Made optional temporarily until we set up backend JWT extraction
-  @Prop({ type: Types.ObjectId, ref: 'User' }) ownerId?: Types.ObjectId; 
+  // Made optional temporarily until we set up backend JWT extraction <- extraction implemented!
+
+  //Change ownerId to owner
+  @Prop({ type: Types.ObjectId, ref: 'User', required:true, }) owner: Types.ObjectId; 
 }
 
 export const PropertySchema = SchemaFactory.createForClass(Property);
