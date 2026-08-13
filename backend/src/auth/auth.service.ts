@@ -1,6 +1,7 @@
 import {
   Injectable,
   UnauthorizedException,
+  NotFoundException,
 } from '@nestjs/common';
 
 import * as bcrypt from 'bcrypt';
@@ -47,17 +48,17 @@ export class AuthService {
       role: user.role,
     });
 
-return {
-  message: "Registration successful.",
-  access_token: token,
-  user: {
-    _id: user.id,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-  },
-};
+    return {
+      message: "Registration successful.",
+      access_token: token,
+      user: {
+        _id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+      },
+    };
   }
 
   async login(loginDto: LoginDto) {
@@ -88,16 +89,59 @@ return {
       role: user.role,
     });
 
-return {
-  message: "Login successful.",
-  access_token: token,
-  user: {
-    _id: user.id,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-  },
-};
+    return {
+      message: "Login successful.",
+      access_token: token,
+      user: {
+        _id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+      },
+    };
+  }
+
+  // --- GET PROFILE METHOD ---
+  async getProfile(userId: string) {
+    const user = await this.usersService.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const nameParts = (user.name || '').split(' ');
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(' ');
+
+    let ownerData = {};
+    if (user.role === UserRole.OWNER) {
+      try {
+        // FIXED: Casting to 'any' to bypass strict TypeScript checks on Mongoose documents,
+        // and adding fallback empty strings so the frontend doesn't crash on null values.
+        const owner: any = await this.ownerService.findById(userId);
+        if (owner) {
+          ownerData = {
+            companyName: owner.companyName || '',
+            tagline: owner.tagline || '',
+            address: owner.address || '',
+            gstin: owner.gstin || '',
+            pan: owner.pan || '',
+          };
+        }
+      } catch (error) {
+        console.error("Could not fetch specific owner details", error);
+      }
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
+      firstName,
+      lastName,
+      role: user.role,
+      ...ownerData,
+    };
   }
 }

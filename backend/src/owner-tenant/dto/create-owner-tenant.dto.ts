@@ -17,6 +17,50 @@ export class CreateOwnerTenantDto {
   governmentId: string;
 
   @IsString()
+  @IsOptional()
+  nationality?: string;
+
+  @IsString()
+  @IsOptional()
+  address?: string;
+
+  @IsString()
+  @IsOptional()
+  city?: string;
+
+  @IsString()
+  @IsOptional()
+  state?: string;
+
+  @IsString()
+  @IsOptional()
+  pincode?: string;
+
+  @IsString()
+  @IsOptional()
+  companyCollegeName?: string;
+
+  @IsString()
+  @IsOptional()
+  occupationDetail?: string;
+
+  @IsString()
+  @IsOptional()
+  companyCollegeAddress?: string;
+
+  @IsString()
+  @IsOptional()
+  emergencyContactName?: string;
+
+  @IsString()
+  @IsOptional()
+  emergencyRelationship?: string;
+
+  @IsString()
+  @IsOptional()
+  emergencyContactPhone?: string;
+
+  @IsString()
   propertyId: string;
 
   @IsString()

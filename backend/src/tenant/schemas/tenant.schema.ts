@@ -47,10 +47,9 @@ export class Tenant {
   user?: Types.ObjectId;
 
   // ==========================
-  // FRIEND'S SIDE (UNTOUCHED)
+  // SHARED FIELDS / FRIEND'S SIDE
   // ==========================
 
-  // Identity
   @Prop({ default: '' })
   aadhaar: string;
 
@@ -102,14 +101,13 @@ export class Tenant {
   @Prop({ default: '' })
   pincode: string;
 
-
   // ==========================
   // YOUR FIELDS (OWNER SIDE)
   // ==========================
   
   @Prop({ type: Types.ObjectId, ref: User.name }) 
   ownerId: Types.ObjectId;
-  
+
   @Prop() 
   firstName: string;
   
