@@ -64,6 +64,45 @@ export default function MaintenancePage() {
     }
   }
 
+async function handleDelete(
+  requestId: string,
+) {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this maintenance request?",
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    await api(
+      `/maintenance/${requestId}`,
+      {
+        method: "DELETE",
+      },
+    );
+
+    setRequests((prev) =>
+      prev.filter(
+        (request) =>
+          request._id !== requestId,
+      ),
+    );
+  } catch (error) {
+    console.error(
+      "Failed to delete maintenance request:",
+      error,
+    );
+
+    alert(
+      error instanceof Error
+        ? error.message
+        : "Failed to delete maintenance request.",
+    );
+  }
+}
+
   useEffect(() => {
     loadRequests();
   }, []);
@@ -236,6 +275,8 @@ export default function MaintenancePage() {
         </button>
       </div>
 
+
+
       {/* Create Request Form */}
       {showForm && (
         <form
@@ -407,16 +448,26 @@ export default function MaintenancePage() {
                 </div>
               </div>
 
-              <div className="flex items-center">
-                <span
-                  className={`px-4 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 ${getStatusClass(
-                    req.status,
-                  )}`}
-                >
-                  {getStatusIcon(req.status)}
-                  {req.status}
-                </span>
-              </div>
+ <div className="flex items-center gap-3">
+
+  <span
+    className={`px-4 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 ${getStatusClass(
+      req.status,
+    )}`}
+  >
+    {getStatusIcon(req.status)}
+    {req.status}
+  </span>
+
+  <button
+    type="button"
+    onClick={() => handleDelete(req._id)}
+    className="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-xl text-sm font-semibold transition"
+  >
+    Delete
+  </button>
+
+</div>
             </div>
           ))}
         </div>

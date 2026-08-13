@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  Param,
   Post,
   Req,
   UnauthorizedException,
@@ -45,10 +47,8 @@ export class MaintenanceController {
     @Req() req: Request,
     @Body() dto: CreateMaintenanceDto,
   ) {
-    const userId = this.getUserId(req);
-
     return this.maintenanceService.create(
-      userId,
+      this.getUserId(req),
       dto,
     );
   }
@@ -57,10 +57,8 @@ export class MaintenanceController {
   async getTenantRequests(
     @Req() req: Request,
   ) {
-    const userId = this.getUserId(req);
-
     return this.maintenanceService.getTenantRequests(
-      userId,
+      this.getUserId(req),
     );
   }
 
@@ -68,10 +66,19 @@ export class MaintenanceController {
   async getOwnerRequests(
     @Req() req: Request,
   ) {
-    const userId = this.getUserId(req);
-
     return this.maintenanceService.getOwnerRequests(
-      userId,
+      this.getUserId(req),
+    );
+  }
+
+  @Delete(':id')
+  async delete(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ) {
+    return this.maintenanceService.delete(
+      this.getUserId(req),
+      id,
     );
   }
 }

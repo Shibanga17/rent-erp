@@ -160,4 +160,61 @@ export class MaintenanceService {
       'Owner maintenance lookup not implemented yet.',
     );
   }
+
+    // =====================================================
+  // DELETE TENANT REQUEST
+  // =====================================================
+
+  async delete(
+    userId: string,
+    maintenanceId: string,
+  ) {
+    const user =
+      await this.userModel.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException(
+        'User not found',
+      );
+    }
+
+    if (!user.linkingCode) {
+      throw new NotFoundException(
+        'Your account is not linked to a tenant.',
+      );
+    }
+
+    const tenant =
+      await this.tenantModel.findOne({
+        linkingCode: user.linkingCode,
+      });
+
+    if (!tenant) {
+      throw new NotFoundException(
+        'Linked tenant not found.',
+      );
+    }
+
+    const request =
+      await this.maintenanceModel.findOne({
+        _id: maintenanceId,
+        tenantId: tenant._id,
+      });
+
+    if (!request) {
+      throw new NotFoundException(
+        'Maintenance request not found.',
+      );
+    }
+
+    await this.maintenanceModel.deleteOne({
+      _id: request._id,
+    });
+
+    return {
+      success: true,
+      message:
+        'Maintenance request deleted successfully.',
+    };
+  }
 }
