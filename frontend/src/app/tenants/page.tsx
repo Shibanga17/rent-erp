@@ -74,15 +74,41 @@ interface LeaseResponse {
     };
 }
 
-type TenantDashboardWithBills =
+interface MaintenanceRequest {
+    _id: string;
+
+    tenantId: string;
+    propertyId: string;
+
+    issue: string;
+    description: string;
+
+    priority:
+        | "Low"
+        | "Medium"
+        | "High"
+        | "Urgent";
+
+    status:
+        | "Pending"
+        | "In Progress"
+        | "Completed"
+        | "Cancelled";
+
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+type TenantDashboardWithData =
     TenantDashboard & {
         bills: TenantBill[];
         savedLease: LeaseResponse | null;
+        maintenanceRequests: MaintenanceRequest[];
     };
 
 export default function TenantDashboardPage() {
     const [dashboard, setDashboard] =
-        useState<TenantDashboardWithBills | null>(
+        useState<TenantDashboardWithData | null>(
             null,
         );
 
@@ -95,42 +121,44 @@ export default function TenantDashboardPage() {
     useEffect(() => {
         async function loadDashboard() {
             try {
-                /*
-                 * Get data from the existing
-                 * backend endpoints.
-                 *
-                 * /tenants
-                 *      → user / tenant / recommendations
-                 *
-                 * /tenants/lease
-                 *      → actual linked lease
-                 *
-                 * /bills
-                 *      → tenant bills
-                 */
-
                 const [
                     dashboardData,
                     leaseData,
                     billsData,
+                    maintenanceData,
                 ] = await Promise.all([
                     api<TenantDashboard>(
                         "/tenants",
                     ),
 
+                    /*
+                     * This is the exact endpoint used
+                     * by the working Lease page.
+                     */
                     api<LeaseResponse | null>(
                         "/tenants/lease",
-                    ).catch(() => null),
+                    ),
 
                     api<TenantBill[]>(
                         "/bills",
                     ),
+
+                    api<MaintenanceRequest[]>(
+                        "/maintenance/tenant",
+                    ),
                 ]);
+
+console.log(
+    "MAIN DASHBOARD LEASE:",
+    leaseData,
+);
 
                 setDashboard({
                     ...dashboardData,
                     bills: billsData,
                     savedLease: leaseData,
+                    maintenanceRequests:
+                        maintenanceData,
                 });
             } catch (err) {
                 console.error(
@@ -138,9 +166,13 @@ export default function TenantDashboardPage() {
                     err,
                 );
 
-                setError(
-                    "Unable to load dashboard.",
-                );
+                if (err instanceof Error) {
+                    setError(err.message);
+                } else {
+                    setError(
+                        "Unable to load dashboard.",
+                    );
+                }
             } finally {
                 setLoading(false);
             }
@@ -184,29 +216,59 @@ export default function TenantDashboardPage() {
     const {
         user,
         tenant,
+        property,
+        lease,
         bills,
         savedLease,
+        maintenanceRequests,
     } = dashboard;
 
     /*
-     * The lease comes from /tenants/lease.
+     * PROPERTY SOURCE
      *
-     * This is the same source used by
-     * your working Lease page.
+     * The /tenants endpoint already returns the
+     * linked property.
+     *
+     * Use that first.
+     *
+     * Fall back to /tenants/lease only if needed.
      */
-
-    const activeLease = savedLease;
+    const activeProperty =
+        property ??
+        savedLease?.property ??
+        null;
 
     /*
-     * Find the earliest pending bill.
+     * LEASE SOURCE
+     *
+     * /tenants/lease contains the detailed
+     * tenant/property/lease response used by
+     * the working Lease page.
+     *
+     * /tenants also contains the lease.
      */
+    const activeLease =
+        dashboard.savedLease ??
+        null;
 
+    /*
+     * Determine whether the tenant actually has
+     * a linked lease.
+     *
+     * We use either source.
+     */
+    const hasActiveLease =
+        !!activeLease ||
+        !!lease;
+
+    /*
+     * Earliest pending bill.
+     */
     const nextPayment =
         bills
             .filter(
                 (bill) =>
-                    bill.status ===
-                    "PENDING",
+                    bill.status === "PENDING",
             )
             .sort(
                 (a, b) =>
@@ -219,18 +281,20 @@ export default function TenantDashboardPage() {
             )[0] ?? null;
 
     /*
-     * Display the latest five bills.
+     * Latest five bills.
      */
-
     const recentBills =
         bills.slice(0, 5);
 
     /*
-     * Maintenance is not implemented
-     * in the backend yet.
+     * Open maintenance requests.
      */
-
-    const openMaintenanceRequests = 0;
+    const openMaintenanceRequests =
+        maintenanceRequests.filter(
+            (request) =>
+                request.status === "Pending" ||
+                request.status === "In Progress",
+        ).length;
 
     const formatCurrency = (
         amount: number,
@@ -249,11 +313,14 @@ export default function TenantDashboardPage() {
 
         return new Date(
             date,
-        ).toLocaleDateString("en-IN", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-        });
+        ).toLocaleDateString(
+            "en-IN",
+            {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+            },
+        );
     };
 
     const getBillStatusClass = (
@@ -287,18 +354,29 @@ export default function TenantDashboardPage() {
         }
     };
 
-    /*
-     * Profile completion currently comes
-     * from the existing backend boolean.
-     *
-     * We don't invent a percentage because
-     * the backend only exposes profileCompleted.
-     */
-
     const profileCompletion =
         user.profileCompleted
             ? 100
             : 25;
+
+    /*
+     * Lease status.
+     *
+     * Prefer /tenants/lease because that is the
+     * exact response used by the Lease page.
+     */
+    const leaseStatus =
+        activeLease?.lease?.status ??
+        lease?.status ??
+        "Active";
+
+    /*
+     * Lease end date.
+     */
+    const leaseEndDate =
+        activeLease?.tenant?.leaseEndDate ??
+        lease?.endDate ??
+        undefined;
 
     return (
         <div className="max-w-6xl mx-auto space-y-8">
@@ -317,7 +395,6 @@ export default function TenantDashboardPage() {
                         </div>
 
                         <div>
-
                             <h3 className="text-slate-900 font-bold">
                                 Your profile is{" "}
                                 {profileCompletion}%
@@ -330,7 +407,6 @@ export default function TenantDashboardPage() {
                                 rent payments and
                                 maintenance requests.
                             </p>
-
                         </div>
 
                     </div>
@@ -354,12 +430,10 @@ export default function TenantDashboardPage() {
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
 
                     <div className="absolute top-0 right-0 p-6 opacity-10">
-
                         <CreditCard
                             size={64}
                             className="text-[#5b52f6]"
                         />
-
                     </div>
 
                     <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
@@ -367,32 +441,26 @@ export default function TenantDashboardPage() {
                     </h3>
 
                     <div className="text-3xl font-bold text-slate-900 mb-1">
-
                         {nextPayment
                             ? formatCurrency(
                                   nextPayment.amount +
                                       nextPayment.lateFee,
                               )
                             : "-"}
-
                     </div>
 
                     <p className="text-sm text-slate-600 mb-1">
-
                         {nextPayment
                             ? nextPayment.description
                             : "No pending payment"}
-
                     </p>
 
                     <p className="text-sm text-slate-500 mb-4">
-
                         {nextPayment
                             ? `Due ${formatDate(
                                   nextPayment.dueDate,
                               )}`
                             : "You're all caught up"}
-
                     </p>
 
                     {nextPayment && (
@@ -406,73 +474,59 @@ export default function TenantDashboardPage() {
 
                 </div>
 
-                {/* Lease Card */}
+{/* Active Lease */}
 
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
 
-                    <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                        Active Lease
-                    </h3>
+    <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
+        Active Lease
+    </h3>
 
-                    <div className="text-xl font-bold text-slate-900 mb-1">
+    <div className="text-xl font-bold text-slate-900 mb-1">
+        {activeLease?.property?.title ??
+            "Your Lease"}
+    </div>
 
-                        {activeLease?.property
-                            ?.title ??
-                            "No Active Property"}
+    <div className="flex items-center gap-2 text-sm text-slate-600 mb-4 mt-2">
 
-                    </div>
+        {activeLease ? (
+            <>
+                <span className="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-md font-medium text-xs flex items-center gap-1">
+                    <CheckCircle2 size={14} />
 
-                    <div className="flex items-center gap-2 text-sm text-slate-600 mb-4 mt-2">
+                    {activeLease.lease.status}
+                </span>
 
-                        {activeLease ? (
-                            <>
-                                <span className="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-md font-medium text-xs flex items-center gap-1">
-
-                                    <CheckCircle2
-                                        size={14}
-                                    />
-
-                                    {
-                                        activeLease
-                                            .lease
-                                            .status
-                                    }
-
-                                </span>
-
-                                <span>
-                                    Ends{" "}
-                                    {formatDate(
-                                        activeLease
-                                            .tenant
-                                            .leaseEndDate,
-                                    )}
-                                </span>
-                            </>
-                        ) : (
-                            <span>
-                                No active lease
-                            </span>
-                        )}
-
-                    </div>
-
-                    {activeLease && (
-                        <Link
-                            href="/tenants/lease"
-                            className="text-[#5b52f6] text-sm font-medium flex items-center gap-1 hover:underline"
-                        >
-                            View Agreement
-
-                            <ArrowRight
-                                size={16}
-                            />
-                        </Link>
+                <span>
+                    Ends{" "}
+                    {formatDate(
+                        activeLease.tenant
+                            .leaseEndDate,
                     )}
+                </span>
+            </>
+        ) : (
+            <span>
+                No active lease
+            </span>
+        )}
 
-                </div>
+    </div>
 
-                {/* Maintenance Card */}
+    {activeLease && (
+        <Link
+            href="/tenants/lease"
+            className="text-[#5b52f6] text-sm font-medium flex items-center gap-1 hover:underline"
+        >
+            View Agreement
+
+            <ArrowRight size={16} />
+        </Link>
+    )}
+
+</div>
+
+                {/* Maintenance */}
 
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
 
@@ -573,9 +627,7 @@ export default function TenantDashboardPage() {
                                     <tr>
 
                                         <td
-                                            colSpan={
-                                                4
-                                            }
+                                            colSpan={4}
                                             className="px-6 py-10 text-center text-slate-500"
                                         >
                                             No bills found.
@@ -584,9 +636,7 @@ export default function TenantDashboardPage() {
                                     </tr>
                                 ) : (
                                     recentBills.map(
-                                        (
-                                            bill,
-                                        ) => (
+                                        (bill) => (
                                             <tr
                                                 key={
                                                     bill._id
@@ -670,18 +720,13 @@ export default function TenantDashboardPage() {
                             </div>
                         ) : (
                             recentBills
-                                .slice(
-                                    0,
-                                    4,
-                                )
+                                .slice(0, 4)
                                 .map(
                                     (
                                         bill,
                                     ) => (
                                         <div
-                                            key={
-                                                `activity-${bill._id}`
-                                            }
+                                            key={`activity-${bill._id}`}
                                             className="flex gap-4"
                                         >
 
@@ -720,14 +765,12 @@ export default function TenantDashboardPage() {
                                                 </p>
 
                                                 <p className="text-xs text-slate-500 mt-1">
-
                                                     {bill.status ===
                                                     "PAID"
                                                         ? "Payment received."
                                                         : `Payment due ${formatDate(
                                                               bill.dueDate,
                                                           )}.`}
-
                                                 </p>
 
                                                 <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
