@@ -140,7 +140,7 @@ export default function TenantOnboarding() {
             {/* --- STEP 2: OCCUPATION INFO --- */}
             {currentStep === 2 && (
               <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-                <h2 className="text-2xl font-bold text-slate-800 border-b border-slate-100 pb-4 mb-6">Occupation Info</h2>
+                <h2 className="text-2xl font-bold text-slate-800 border-b border-slate-100 pb-4 mb-6">Occupation Information</h2>
                 
                 <div className="mb-6">
                   <label className="block text-sm font-semibold text-slate-700 mb-3">Current Status</label>
