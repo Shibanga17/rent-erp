@@ -1,44 +1,162 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
 import { InjectModel } from '@nestjs/mongoose';
 
-import { Model, Types } from 'mongoose';
+import {
+  Model,
+  Types,
+} from 'mongoose';
 
-import { Owner, OwnerDocument } from './schemas/owner.schema';
+import {
+  Owner,
+  OwnerDocument,
+} from './schemas/owner.schema';
+
+import {
+  User,
+  UserDocument,
+} from '../users/schemas/user.schema';
 
 @Injectable()
 export class OwnerService {
   constructor(
     @InjectModel(Owner.name)
-    private ownerModel: Model<OwnerDocument>,
+    private readonly ownerModel:
+      Model<OwnerDocument>,
+
+    @InjectModel(User.name)
+    private readonly userModel:
+      Model<UserDocument>,
   ) {}
 
-  async create(userId: Types.ObjectId) {
+  // ============================================================
+  // CREATE OWNER
+  // ============================================================
+
+  async create(
+    userId: Types.ObjectId,
+  ) {
     return this.ownerModel.create({
       user: userId,
     });
   }
 
-
   // ============================================================
-  // PROPERTY OWNER DISPLAY - ADDED FOR PROPERTY DETAILS PAGE
-  // ============================================================
-  // Resolves Property.owner (Owner._id) to the associated User.
-  // This section is isolated from the existing Owner logic.
+  // GET OWNER PROFILE
   // ============================================================
 
-  async findById(ownerId: string) {
+  async getProfile(
+    userId: string,
+  ) {
+    const user =
+      await this.userModel.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException(
+        'User not found',
+      );
+    }
+
+    const owner =
+      await this.ownerModel.findOne({
+        user: user._id,
+      });
+
+    if (!owner) {
+      throw new NotFoundException(
+        'Owner profile not found',
+      );
+    }
+
+    return {
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        profilePicture:
+          user.profilePicture,
+        emailVerified:
+          user.emailVerified,
+        phoneVerified:
+          user.phoneVerified,
+      },
+
+      owner: {
+        _id: owner._id,
+      },
+    };
+  }
+
+  // ============================================================
+  // UPDATE OWNER PROFILE
+  // ============================================================
+
+  async updateProfile(
+    userId: string,
+    body: any,
+  ) {
+    const user =
+      await this.userModel.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException(
+        'User not found',
+      );
+    }
+
+    // ==========================
+    // UPDATE USER INFORMATION
+    // ==========================
+
+    if (body.name !== undefined) {
+      user.name = body.name;
+    }
+
+    if (body.email !== undefined) {
+      user.email = body.email;
+    }
+
+    if (body.phone !== undefined) {
+      user.phone = body.phone;
+    }
+
+    if (
+      body.profilePicture !== undefined
+    ) {
+      user.profilePicture =
+        body.profilePicture;
+    }
+
+    await user.save();
+
+    return this.getProfile(userId);
+  }
+
+  // ============================================================
+  // PROPERTY OWNER DISPLAY
+  // ============================================================
+
+  async findById(
+    ownerId: string,
+  ) {
     return this.ownerModel
       .findById(ownerId)
       .populate(
         'user',
-        'name phone email profilePicture email_verified createdAt',
+        `
+        name
+        phone
+        email
+        profilePicture
+        emailVerified
+        phoneVerified
+        createdAt
+        `,
       )
       .exec();
   }
-
-  // ============================================================
-  // END PROPERTY OWNER DISPLAY
-  // ============================================================
-
-
 }

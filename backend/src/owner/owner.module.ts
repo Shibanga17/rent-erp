@@ -6,9 +6,18 @@ import {
   OwnerSchema,
 } from './schemas/owner.schema';
 
-import { OwnerService } from './owner.service';
+import {
+  OwnerController,
+} from './owner.controller';
 
-import { OwnerController } from './owner.controller';
+import {
+  OwnerService,
+} from './owner.service';
+
+import {
+  User,
+  UserSchema,
+} from '../users/schemas/user.schema';
 
 @Module({
   imports: [
@@ -17,20 +26,16 @@ import { OwnerController } from './owner.controller';
         name: Owner.name,
         schema: OwnerSchema,
       },
+      {
+        name: User.name,
+        schema: UserSchema,
+      },
     ]),
   ],
-
-  // ============================================================
-  // PROPERTY OWNER DISPLAY - ADDED FOR PROPERTY DETAILS PAGE
-  // ============================================================
 
   controllers: [
     OwnerController,
   ],
-
-  // ============================================================
-  // END PROPERTY OWNER DISPLAY
-  // ============================================================
 
   providers: [
     OwnerService,

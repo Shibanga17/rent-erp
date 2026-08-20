@@ -10,6 +10,8 @@ import { Model } from 'mongoose';
 import {
   Maintenance,
   MaintenanceDocument,
+  MaintenanceStatus,
+  MaintenancePriority,
 } from './schemas/maintenance.schema';
 
 import {
@@ -89,7 +91,9 @@ export class MaintenanceService {
       issue: dto.issue,
       description: dto.description,
       priority: dto.priority,
-     
+
+      // Explicitly start every new request as Pending
+      status: MaintenanceStatus.PENDING,
     });
   }
 
@@ -126,6 +130,22 @@ export class MaintenanceService {
       );
     }
 
+    /*
+     * IMPORTANT:
+     *
+     * Do NOT filter by status here.
+     *
+     * The tenant must see:
+     *
+     * Pending
+     * In Progress
+     * Completed
+     * Cancelled
+     *
+     * The status stored in MongoDB is the
+     * single source of truth.
+     */
+
     return this.maintenanceModel
       .find({
         tenantId: tenant._id,
@@ -156,12 +176,57 @@ export class MaintenanceService {
       );
     }
 
-    throw new Error(
-      'Owner maintenance lookup not implemented yet.',
+    /*
+     * Find all tenants belonging to this owner.
+     */
+
+    const tenants =
+      await this.tenantModel
+        .find({
+          ownerId: user._id,
+        })
+        .select(
+          '_id firstName lastName propertyId',
+        )
+        .lean();
+
+    if (tenants.length === 0) {
+      return [];
+    }
+
+    const tenantIds = tenants.map(
+      (tenant) => tenant._id,
     );
+
+    /*
+     * Get ALL maintenance requests belonging
+     * to those tenants.
+     *
+     * Do NOT remove Completed requests.
+     */
+
+    return this.maintenanceModel
+      .find({
+        tenantId: {
+          $in: tenantIds,
+        },
+      })
+      .populate(
+        'tenantId',
+        'firstName lastName roomNumber',
+      )
+      .populate(
+        'propertyId',
+        'title city state',
+      )
+      .sort({
+        createdAt: -1,
+      })
+      .lean()
+      .exec();
   }
 
-    // =====================================================
+  // =====================================================
   // DELETE TENANT REQUEST
   // =====================================================
 
@@ -177,6 +242,11 @@ export class MaintenanceService {
         'User not found',
       );
     }
+
+    /*
+     * Delete is currently restricted to the
+     * tenant who owns the request.
+     */
 
     if (!user.linkingCode) {
       throw new NotFoundException(
@@ -216,5 +286,143 @@ export class MaintenanceService {
       message:
         'Maintenance request deleted successfully.',
     };
+  }
+
+  // =====================================================
+  // UPDATE MAINTENANCE REQUEST
+  // OWNER ONLY
+  // =====================================================
+
+  async update(
+    userId: string,
+    maintenanceId: string,
+    body: {
+      status?: MaintenanceStatus;
+      priority?: MaintenancePriority;
+      ownerNote?: string;
+    },
+  ) {
+    const user =
+      await this.userModel.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException(
+        'User not found',
+      );
+    }
+
+    /*
+     * Find all tenants belonging to this owner.
+     */
+
+    const tenants =
+      await this.tenantModel
+        .find({
+          ownerId: user._id,
+        })
+        .select('_id')
+        .lean();
+
+    if (tenants.length === 0) {
+      throw new NotFoundException(
+        'No tenants linked to this owner.',
+      );
+    }
+
+    const tenantIds = tenants.map(
+      (tenant) => tenant._id,
+    );
+
+    /*
+     * Find the maintenance request only if
+     * it belongs to one of this owner's tenants.
+     */
+
+    const request =
+      await this.maintenanceModel.findOne({
+        _id: maintenanceId,
+        tenantId: {
+          $in: tenantIds,
+        },
+      });
+
+    if (!request) {
+      throw new NotFoundException(
+        'Maintenance request not found.',
+      );
+    }
+
+    // ===================================================
+    // UPDATE STATUS
+    // ===================================================
+
+    if (body.status !== undefined) {
+      request.status = body.status;
+
+      /*
+       * If completed, record the completion time.
+       */
+
+      if (
+        body.status ===
+        MaintenanceStatus.COMPLETED
+      ) {
+        request.completedAt = new Date();
+      }
+
+      /*
+       * If moved back from Completed to another
+       * status, remove the completion timestamp.
+       */
+
+      else {
+        request.completedAt = undefined;
+      }
+    }
+
+    // ===================================================
+    // UPDATE PRIORITY
+    // ===================================================
+
+    if (body.priority !== undefined) {
+      request.priority = body.priority;
+    }
+
+    // ===================================================
+    // UPDATE OWNER NOTE
+    // ===================================================
+
+    if (body.ownerNote !== undefined) {
+      request.ownerNote =
+        body.ownerNote;
+    }
+
+    // ===================================================
+    // SAVE
+    // ===================================================
+
+    await request.save();
+
+    // ===================================================
+    // RETURN UPDATED REQUEST
+    // ===================================================
+
+    /*
+     * Return the updated document with the same
+     * tenant/property information that the owner
+     * page needs.
+     */
+
+    return this.maintenanceModel
+      .findById(request._id)
+      .populate(
+        'tenantId',
+        'firstName lastName roomNumber',
+      )
+      .populate(
+        'propertyId',
+        'title city state',
+      )
+      .exec();
   }
 }

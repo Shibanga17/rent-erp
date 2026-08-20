@@ -17,6 +17,7 @@ import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { TenantDocsModule } from './tenant_docs/tenant_docs.module';
 import { BillModule } from './bill/bill.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
+import { OwnerDocsModule } from './owner_docs/owner_docs.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { MaintenanceModule } from './maintenance/maintenance.module';
     TenantDocsModule,
     BillModule,
     MaintenanceModule,
+    OwnerDocsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

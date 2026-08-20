@@ -1,39 +1,64 @@
 import {
   Controller,
   Get,
-  Param,
-  NotFoundException,
+  Patch,
+  Body,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
+
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 import { OwnerService } from './owner.service';
 
 @Controller('owners')
+@UseGuards(JwtAuthGuard)
 export class OwnerController {
   constructor(
-    private readonly ownerService: OwnerService,
+    private readonly ownerService:
+      OwnerService,
   ) {}
 
-  // ============================================================
-  // PROPERTY OWNER DISPLAY - ADDED FOR PROPERTY DETAILS PAGE
-  // ============================================================
+  private getUserId(
+    req: Request,
+  ): string {
+    const authUser =
+      req.user as any;
 
-  @Get(':id')
-  async getOwner(
-    @Param('id') id: string,
-  ) {
-    const owner =
-      await this.ownerService.findById(id);
+    const userId =
+      authUser?._id?.toString() ??
+      authUser?.sub ??
+      authUser?.userId ??
+      authUser?.id;
 
-    if (!owner) {
-      throw new NotFoundException(
-        'Owner not found.',
+    if (!userId) {
+      throw new Error(
+        'Unable to identify authenticated user',
       );
     }
 
-    return owner;
+    return userId;
   }
 
-  // ============================================================
-  // END PROPERTY OWNER DISPLAY
-  // ============================================================
+  @Get('profile')
+  async getProfile(
+    @Req() req: Request,
+  ) {
+    return this.ownerService.getProfile(
+      this.getUserId(req),
+    );
+  }
+
+  @Patch('profile')
+  async updateProfile(
+    @Req() req: Request,
+    @Body() body: any,
+  ) {
+    return this.ownerService.updateProfile(
+      this.getUserId(req),
+      body,
+    );
+  }
 }

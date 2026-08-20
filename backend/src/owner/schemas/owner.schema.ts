@@ -1,5 +1,13 @@
-import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import {
+  Prop,
+  Schema,
+  SchemaFactory,
+} from '@nestjs/mongoose';
+
+import {
+  HydratedDocument,
+  Types,
+} from 'mongoose';
 
 import { User } from '../../users/schemas/user.schema';
 
@@ -9,6 +17,10 @@ export type OwnerDocument = HydratedDocument<Owner>;
   timestamps: true,
 })
 export class Owner {
+  // ==========================
+  // USER RELATION
+  // ==========================
+
   @Prop({
     type: Types.ObjectId,
     ref: User.name,
@@ -18,4 +30,5 @@ export class Owner {
   user: Types.ObjectId;
 }
 
-export const OwnerSchema = SchemaFactory.createForClass(Owner);
+export const OwnerSchema =
+  SchemaFactory.createForClass(Owner);
