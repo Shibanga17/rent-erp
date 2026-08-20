@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Users, Search, Filter, ArrowLeft, Loader2, Building } from 'lucide-react';
+// 1. Swapped 'Key' for 'Copy' and 'Check' icons
+import { Users, Search, Filter, ArrowLeft, Loader2, Building, Copy, Check } from 'lucide-react';
 import PropertySelector from '@/components/property/PropertySelector';
 
 export default function TenantsPage() {
@@ -10,6 +11,9 @@ export default function TenantsPage() {
   const [allTenants, setAllTenants] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState("");
+  
+  // 2. Added state to track which linking code was just copied
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -17,8 +21,7 @@ export default function TenantsPage() {
         const token = localStorage.getItem("access_token");
         const headers = { Authorization: `Bearer ${token}` };
 
-        // 1. Fetch Properties (Separated for safety!)
-        const propsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/property`, { headers });
+        const propsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/property/my`, { headers });
         let propsData = [];
         if (propsRes.ok) {
           propsData = await propsRes.json();
@@ -27,17 +30,14 @@ export default function TenantsPage() {
           setApiError("Failed to load properties.");
         }
 
-        // 2. Fetch Tenants (Separated for safety!)
         const tenantsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/owner-tenant`, { headers });
         let tenantsData = [];
         if (tenantsRes.ok) {
           tenantsData = await tenantsRes.json();
         } else {
           console.error("Tenant fetch failed:", tenantsRes.status);
-          // Don't crash the UI if tenants fail, just log it.
         }
 
-        // 3. Format Tenants
         const formattedTenants = tenantsData.map((t: any) => ({
           id: t._id,
           name: `${t.firstName} ${t.lastName}`,
@@ -47,11 +47,11 @@ export default function TenantsPage() {
           propertyId: t.propertyId?._id || t.propertyId,
           propertyName: t.propertyId?.title || 'Unknown Property',
           unit: t.roomNumber,
+          linkingCode: t.linkingCode || 'N/A',
           status: t.status || 'Active'
         }));
         setAllTenants(formattedTenants);
 
-        // 4. Format Properties
         const formattedProps = propsData.map((p: any) => ({
           id: p._id,
           name: p.title,
@@ -59,14 +59,13 @@ export default function TenantsPage() {
           tenantCount: formattedTenants.filter((t: any) => t.propertyId === p._id).length
         }));
 
-        // 5. Set State (Only add "All Properties" if there are actual properties)
         if (formattedProps.length > 0) {
           setProperties([
             { id: 'all', name: 'All Properties', location: 'Overview', tenantCount: formattedTenants.length },
             ...formattedProps
           ]);
         } else {
-          setProperties([]); // Explicitly empty
+          setProperties([]); 
         }
 
       } catch (err: any) {
@@ -79,6 +78,17 @@ export default function TenantsPage() {
 
     fetchData();
   }, []);
+
+  // 3. Added the copy handler function
+  const handleCopyCode = (code: string, tenantId: string) => {
+    navigator.clipboard.writeText(code);
+    setCopiedId(tenantId);
+    
+    // Reset the icon back to 'copy' after 2 seconds
+    setTimeout(() => {
+      setCopiedId(null);
+    }, 2000);
+  };
 
   const filteredTenants = selectedPropertyId === 'all' 
     ? allTenants 
@@ -97,14 +107,12 @@ export default function TenantsPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-12">
       
-      {/* ERROR BANNER */}
       {apiError && (
         <div className="bg-red-50 border border-red-200 text-red-600 px-6 py-4 rounded-xl font-medium">
           {apiError} Check your backend terminal to see if it crashed!
         </div>
       )}
 
-      {/* EMPTY STATE: IF DB RETURNS NO PROPERTIES */}
       {!selectedPropertyId && properties.length === 0 && !apiError ? (
         <div className="flex flex-col items-center justify-center bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm">
           <div className="w-16 h-16 bg-indigo-50 text-[#5b52f6] rounded-2xl flex items-center justify-center mb-4">
@@ -115,7 +123,7 @@ export default function TenantsPage() {
             You need to add a property before you can start assigning tenants to it.
           </p>
           <Link 
-            href="/owner/properties/add" // Adjust this link to match your "Add Property" route!
+            href="/owner/properties/add" 
             className="bg-[#5b52f6] text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-600 transition shadow-md shadow-indigo-200"
           >
             + Add Your First Property
@@ -173,6 +181,7 @@ export default function TenantsPage() {
                     <th className="px-6 py-4 font-semibold">Tenant Name</th>
                     <th className="px-6 py-4 font-semibold">Contact Info</th>
                     <th className="px-6 py-4 font-semibold">Property & Unit</th>
+                    <th className="px-6 py-4 font-semibold">Linking Code</th>
                     <th className="px-6 py-4 font-semibold">Status</th>
                     <th className="px-6 py-4 font-semibold text-right">Action</th>
                   </tr>
@@ -180,7 +189,7 @@ export default function TenantsPage() {
                 <tbody className="text-sm divide-y divide-slate-50">
                   {filteredTenants.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center text-slate-500 font-medium">
+                      <td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-medium">
                         No tenants found for this property. Click "Add Tenant" to get started!
                       </td>
                     </tr>
@@ -206,13 +215,37 @@ export default function TenantsPage() {
                           <p className="font-bold text-slate-900">{tenant.propertyName}</p>
                           <p className="text-xs text-slate-500 mt-0.5">Unit: {tenant.unit}</p>
                         </td>
+                        
+                        {/* 4. Updated Linking Code cell with interactive Copy button */}
+                        <td className="px-6 py-4">
+                          {tenant.linkingCode !== 'N/A' ? (
+                            <div className="flex items-center gap-2">
+                              <code className="bg-slate-100 text-slate-800 px-2.5 py-1 rounded-md text-xs font-mono font-bold tracking-wider border border-slate-200">
+                                {tenant.linkingCode}
+                              </code>
+                              <button
+                                onClick={() => handleCopyCode(tenant.linkingCode, tenant.id)}
+                                className="p-1.5 text-slate-400 hover:text-[#5b52f6] hover:bg-indigo-50 rounded-md transition duration-200"
+                                title="Copy linking code"
+                              >
+                                {copiedId === tenant.id ? (
+                                  <Check size={16} className="text-emerald-500" />
+                                ) : (
+                                  <Copy size={16} />
+                                )}
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 italic">N/A</span>
+                          )}
+                        </td>
+
                         <td className="px-6 py-4">
                           <span className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide uppercase bg-emerald-50 text-emerald-600`}>
                             {tenant.status}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          {/* UPDATED: Changed button to Link so it routes correctly */}
                           <Link 
                             href={`/owner/tenants/${tenant.id}`}
                             className="text-[#5b52f6] font-semibold hover:text-indigo-700 transition"
