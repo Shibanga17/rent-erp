@@ -27,7 +27,8 @@ export default function PropertiesPage() {
       if (!token) return;
       
       try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/property`, {
+        // FIXED: Changed /property to /property/my so it only fetches the logged-in owner's properties
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/property/my`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -42,7 +43,7 @@ export default function PropertiesPage() {
       } catch (error) {
         console.error('Error connecting to backend:', error);
       } finally {
-        setLoading(false);
+        loading && setLoading(false);
       }
     };
 

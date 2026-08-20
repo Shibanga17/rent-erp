@@ -10,61 +10,47 @@ export class PropertiesService {
     @InjectModel(Property.name) private propertyModel: Model<PropertyDocument>,
   ) {}
 
-  /*async create(createPropertyDto: CreatePropertyDto): Promise<Property> {
-    const createdProperty = new this.propertyModel(createPropertyDto);
-    return createdProperty.save();
-  } This is old code */
-
-  // new create()
-
   async create(
-  createPropertyDto: CreatePropertyDto,
-  userId: string,
-): Promise<Property> {
+    createPropertyDto: CreatePropertyDto,
+    userId: string,
+  ): Promise<Property> {
 
-  if(!userId) {
-    throw new Error(
-      'Authenticated user ID is missing.',
-    );
+    if(!userId) {
+      throw new Error(
+        'Authenticated user ID is missing.',
+      );
+    }
+
+    if (!Types.ObjectId.isValid(userId))  {
+      throw new Error(
+        'Authenticated user ID is invalid.',
+      );
+    }
+    
+    const createdProperty =
+      new this.propertyModel({
+        ...createPropertyDto,
+        // ============================================================
+        // PROPERTY OWNER - DERIVED FROM AUTHENTICATED USER
+        // ============================================================
+        owner: new Types.ObjectId(userId),
+        // ============================================================
+        // END PROPERTY OWNER
+        // ============================================================
+      });
+
+    const savedProperty = await createdProperty.save();
+    return savedProperty;
   }
-
-  if (!Types.ObjectId.isValid(userId))  {
-    throw new Error(
-      'Authenticated user ID is invalid.',
-    );
-  }
-  const createdProperty =
-    new this.propertyModel({
-      ...createPropertyDto,
-
-      // ============================================================
-      // PROPERTY OWNER - DERIVED FROM AUTHENTICATED USER
-      // ============================================================
-
-      owner: new Types.ObjectId(userId),
-
-      // ============================================================
-      // END PROPERTY OWNER
-      // ============================================================
-    });
-
-
-    const savedProperty =
-  await createdProperty.save();
-
-
-return savedProperty;
-
-  return createdProperty.save();
-}
 
   async findAll(): Promise<Property[]> {
     // This tells MongoDB to find all properties and return them
     return this.propertyModel.find().exec();
   }
 
-  async findAllByOwner(ownerId: string): Promise<Property[]> {
-    return this.propertyModel.find({ ownerId }).exec();
+ async findAllByOwner(ownerId: string): Promise<Property[]> {
+    // We must convert the raw string into a MongoDB ObjectId to match the database!
+    return this.propertyModel.find({ owner: new Types.ObjectId(ownerId) }).exec();
   }
 
   async findOne(id: string): Promise<Property> {

@@ -33,6 +33,7 @@ export type TenantDocument = HydratedDocument<Tenant>;
 
 @Schema({
   timestamps: true,
+  collection: 'added_tenants',
 })
 export class Tenant {
   // CRITICAL FIX: Made required: false and added sparse: true
