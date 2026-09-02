@@ -55,7 +55,7 @@ interface ProfileResponse {
     city?: string;
     state?: string;
     pincode?: string;
-  };
+  } | null;
 }
 
 export default function ProfilePage() {
@@ -166,7 +166,8 @@ useEffect(() => {
     );
   }
 
-  const { user, tenant } = profile;
+ const { user } = profile;
+const tenant = profile.tenant ?? {};
 
   const formatDate = (
     date?: string,
@@ -605,9 +606,16 @@ useEffect(() => {
           </div>
 
 {/*correct*/}
-<DocumentUploader
-    onUploaded={loadDocuments}
-/>
+{profile.tenant ? (
+  <DocumentUploader onUploaded={loadDocuments} />
+) : (
+  <Link
+    href="/tenants/lease"
+    className="bg-[#5b52f6] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition"
+  >
+    Link Your Lease
+  </Link>
+)}
 
         </div>
 

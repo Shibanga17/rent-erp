@@ -23,7 +23,7 @@ export const authService = {
 
       // Save the token and user data to the browser
       if (data.access_token) {
-        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('access_token', data.access_token);
         localStorage.setItem('user', JSON.stringify(data.user));
       }
 
@@ -52,7 +52,7 @@ export const authService = {
 
       // Save the token and user data to the browser upon successful registration
       if (data.access_token) {
-        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('access_token', data.access_token);
         localStorage.setItem('user', JSON.stringify(data.user));
       }
 
@@ -64,7 +64,7 @@ export const authService = {
 
   // 3. Logout Function (clears browser storage)
   logout: () => {
-    localStorage.removeItem('token');
+    localStorage.removeItem('access_token');
     localStorage.removeItem('user');
     window.location.href = '/'; // Send them back to the main landing page or login
   },
@@ -81,7 +81,7 @@ export const authService = {
   // 5. Helper to check if someone is actively logged in
   isAuthenticated: () => {
     if (typeof window !== 'undefined') {
-      return !!localStorage.getItem('token');
+      return !!localStorage.getItem('access_token');
     }
     return false;
   }

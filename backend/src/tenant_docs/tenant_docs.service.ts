@@ -5,9 +5,15 @@ import {
 
 import { InjectModel } from '@nestjs/mongoose';
 
-import { Model, Types } from 'mongoose';
+import {
+  Model,
+  Types,
+  isValidObjectId,
+} from 'mongoose';
 
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import {
+  CloudinaryService,
+} from '../cloudinary/cloudinary.service';
 
 import {
   Tenant,
@@ -15,17 +21,22 @@ import {
 } from '../tenant/schemas/tenant.schema';
 
 import {
+  User,
+  UserDocument,
+} from '../users/schemas/user.schema';
+
+import {
   TenantDoc,
   TenantDocDocument,
 } from './schemas/tenant_doc.schema';
 
-import { UploadTenantDocDto } from './dto/upload-tenant_doc.dto';
+import {
+  UploadTenantDocDto,
+} from './dto/upload-tenant_doc.dto';
 
 @Injectable()
 export class TenantDocsService {
-
   constructor(
-
     @InjectModel(TenantDoc.name)
     private readonly tenantDocModel:
       Model<TenantDocDocument>,
@@ -34,179 +45,216 @@ export class TenantDocsService {
     private readonly tenantModel:
       Model<TenantDocument>,
 
+    @InjectModel(User.name)
+    private readonly userModel:
+      Model<UserDocument>,
+
     private readonly cloudinaryService:
       CloudinaryService,
-
   ) {}
 
-  async upload(
+  // =====================================================
+  // RESOLVE TENANT
+  // =====================================================
 
+  private async resolveTenant(
     userId: string,
+  ): Promise<TenantDocument | null> {
+    if (!isValidObjectId(userId)) {
+      return null;
+    }
 
+    const objectId =
+      new Types.ObjectId(userId);
+
+    // Primary relationship.
+    let tenant =
+      await this.tenantModel.findOne({
+        user: objectId,
+      });
+
+    if (tenant) {
+      return tenant;
+    }
+
+    // Legacy linking-code relationship.
+    const user =
+      await this.userModel
+        .findById(objectId)
+        .select('linkingCode');
+
+    if (!user?.linkingCode) {
+      return null;
+    }
+
+    tenant =
+      await this.tenantModel.findOne({
+        linkingCode:
+          user.linkingCode,
+      });
+
+    if (
+      tenant &&
+      !tenant.user
+    ) {
+      tenant.user = objectId;
+
+      await tenant.save();
+    }
+
+    return tenant;
+  }
+
+  // =====================================================
+  // UPLOAD
+  // =====================================================
+
+  async upload(
+    userId: string,
     file: Express.Multer.File,
-
     dto: UploadTenantDocDto,
-
   ) {
-
     if (!file) {
-
       throw new NotFoundException(
         'No file uploaded.',
       );
-
     }
 
-const tenant =
-  await this.tenantModel.findOne({
-    user: new Types.ObjectId(userId),
-  });
-
-    if (!tenant) {
-
-      throw new NotFoundException(
-        'Tenant not found.',
-      );
-
-    }
+    const tenant =
+      await this.resolveTenant(userId);
 
     /*
-    ------------------------------------------
-    Delete previous document of same type
-    so Aadhaar upload replaces old Aadhaar.
-    ------------------------------------------
-    */
+     * Uploading requires a tenant.
+     */
+    if (!tenant) {
+      throw new NotFoundException(
+        'Please link your tenant account before uploading documents.',
+      );
+    }
+
+    // ---------------------------------------------------
+    // Delete previous document of same type
+    // ---------------------------------------------------
 
     const existing =
       await this.tenantDocModel.findOne({
+        tenantId:
+          tenant._id,
 
-        tenantId: tenant._id,
-
-        type: dto.type,
-
+        type:
+          dto.type,
       });
 
     if (existing) {
-
       await this.cloudinaryService.deleteFile(
         existing.publicId,
       );
 
       await existing.deleteOne();
-
     }
 
-    /*
-    ------------------------------------------
-    Upload to Cloudinary
-    ------------------------------------------
-    */
+    // ---------------------------------------------------
+    // Upload to Cloudinary
+    // ---------------------------------------------------
 
     const uploaded =
       await this.cloudinaryService.uploadFile(
-
         file,
 
         `rent-erp/tenant_docs/${tenant._id}`,
-
       );
 
-    /*
-    ------------------------------------------
-    Save metadata
-    ------------------------------------------
-    */
+    // ---------------------------------------------------
+    // Save metadata
+    // ---------------------------------------------------
 
     const document =
       await this.tenantDocModel.create({
+        tenantId:
+          tenant._id,
 
-        tenantId: tenant._id,
+        type:
+          dto.type,
 
-        type: dto.type,
+        originalName:
+          file.originalname,
 
-        originalName: file.originalname,
+        mimeType:
+          file.mimetype,
 
-        mimeType: file.mimetype,
+        size:
+          file.size,
 
-        size: file.size,
+        url:
+          uploaded.secure_url,
 
-        url: uploaded.secure_url,
-
-        publicId: uploaded.public_id,
-
+        publicId:
+          uploaded.public_id,
       });
 
     return document;
-
   }
+
+  // =====================================================
+  // FIND ALL
+  // =====================================================
 
   async findAll(
     userId: string,
   ) {
+    const tenant =
+      await this.resolveTenant(userId);
 
-
-    
-const tenant =
-  await this.tenantModel.findOne({
-    user: new Types.ObjectId(userId),
-  });
-
+    /*
+     * No tenant = no documents.
+     *
+     * This is intentionally a successful
+     * response with an empty array.
+     */
     if (!tenant) {
-
-      throw new NotFoundException(
-        'Tenant not found.',
-      );
-
+      return [];
     }
 
     return this.tenantDocModel
-
       .find({
-        tenantId: tenant._id,
+        tenantId:
+          tenant._id,
       })
-
       .sort({
         createdAt: -1,
       });
-
   }
 
+  // =====================================================
+  // DELETE
+  // =====================================================
+
   async delete(
-
     userId: string,
-
     id: string,
-
   ) {
-
-const tenant =
-  await this.tenantModel.findOne({
-    user: new Types.ObjectId(userId),
-  });
+    const tenant =
+      await this.resolveTenant(userId);
 
     if (!tenant) {
-
       throw new NotFoundException(
-        'Tenant not found.',
+        'Please link your tenant account first.',
       );
-
     }
 
     const document =
       await this.tenantDocModel.findOne({
+        _id:
+          id,
 
-        _id: id,
-
-        tenantId: tenant._id,
-
+        tenantId:
+          tenant._id,
       });
 
     if (!document) {
-
       throw new NotFoundException(
         'Document not found.',
       );
-
     }
 
     await this.cloudinaryService.deleteFile(
@@ -219,23 +267,5 @@ const tenant =
       message:
         'Document deleted successfully.',
     };
-
   }
-
-  /*
-  ------------------------------------------
-
-  Future
-
-  verifyDocument()
-
-  rejectDocument()
-
-  ownerDocuments()
-
-  adminDocuments()
-
-  ------------------------------------------
-  */
-
 }

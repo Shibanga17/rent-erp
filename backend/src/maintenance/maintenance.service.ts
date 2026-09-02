@@ -5,7 +5,11 @@ import {
 
 import { InjectModel } from '@nestjs/mongoose';
 
-import { Model } from 'mongoose';
+import {
+  Model,
+  Types,
+  isValidObjectId,
+} from 'mongoose';
 
 import {
   Maintenance,
@@ -45,6 +49,58 @@ export class MaintenanceService {
   ) {}
 
   // =====================================================
+  // RESOLVE TENANT
+  // =====================================================
+
+  private async resolveTenant(
+    userId: string,
+  ): Promise<TenantDocument | null> {
+    if (!isValidObjectId(userId)) {
+      return null;
+    }
+
+    const objectId =
+      new Types.ObjectId(userId);
+
+    // Primary relationship.
+    let tenant =
+      await this.tenantModel.findOne({
+        user: objectId,
+      });
+
+    if (tenant) {
+      return tenant;
+    }
+
+    // Legacy relationship.
+    const user =
+      await this.userModel
+        .findById(objectId)
+        .select('linkingCode');
+
+    if (!user?.linkingCode) {
+      return null;
+    }
+
+    tenant =
+      await this.tenantModel.findOne({
+        linkingCode:
+          user.linkingCode,
+      });
+
+    if (
+      tenant &&
+      !tenant.user
+    ) {
+      tenant.user = objectId;
+
+      await tenant.save();
+    }
+
+    return tenant;
+  }
+
+  // =====================================================
   // CREATE
   // =====================================================
 
@@ -52,29 +108,16 @@ export class MaintenanceService {
     userId: string,
     dto: CreateMaintenanceDto,
   ) {
-    const user =
-      await this.userModel.findById(userId);
-
-    if (!user) {
-      throw new NotFoundException(
-        'User not found',
-      );
-    }
-
-    if (!user.linkingCode) {
-      throw new NotFoundException(
-        'Your account is not linked to a tenant.',
-      );
-    }
-
     const tenant =
-      await this.tenantModel.findOne({
-        linkingCode: user.linkingCode,
-      });
+      await this.resolveTenant(userId);
 
+    /*
+     * Creating a maintenance request requires
+     * a real tenant.
+     */
     if (!tenant) {
       throw new NotFoundException(
-        'Linked tenant not found.',
+        'Please link your tenant account before creating a maintenance request.',
       );
     }
 
@@ -85,15 +128,23 @@ export class MaintenanceService {
     }
 
     return this.maintenanceModel.create({
-      tenantId: tenant._id,
-      propertyId: tenant.propertyId,
+      tenantId:
+        tenant._id,
 
-      issue: dto.issue,
-      description: dto.description,
-      priority: dto.priority,
+      propertyId:
+        tenant.propertyId,
 
-      // Explicitly start every new request as Pending
-      status: MaintenanceStatus.PENDING,
+      issue:
+        dto.issue,
+
+      description:
+        dto.description,
+
+      priority:
+        dto.priority,
+
+      status:
+        MaintenanceStatus.PENDING,
     });
   }
 
@@ -104,51 +155,25 @@ export class MaintenanceService {
   async getTenantRequests(
     userId: string,
   ) {
-    const user =
-      await this.userModel.findById(userId);
-
-    if (!user) {
-      throw new NotFoundException(
-        'User not found',
-      );
-    }
-
-    if (!user.linkingCode) {
-      throw new NotFoundException(
-        'Your account is not linked to a tenant.',
-      );
-    }
-
     const tenant =
-      await this.tenantModel.findOne({
-        linkingCode: user.linkingCode,
-      });
-
-    if (!tenant) {
-      throw new NotFoundException(
-        'Linked tenant not found.',
-      );
-    }
+      await this.resolveTenant(userId);
 
     /*
      * IMPORTANT:
      *
-     * Do NOT filter by status here.
+     * No linked tenant is NOT an error.
      *
-     * The tenant must see:
-     *
-     * Pending
-     * In Progress
-     * Completed
-     * Cancelled
-     *
-     * The status stored in MongoDB is the
-     * single source of truth.
+     * Return an empty list so the frontend
+     * can render the maintenance page normally.
      */
+    if (!tenant) {
+      return [];
+    }
 
     return this.maintenanceModel
       .find({
-        tenantId: tenant._id,
+        tenantId:
+          tenant._id,
       })
       .populate(
         'propertyId',
@@ -176,34 +201,28 @@ export class MaintenanceService {
       );
     }
 
-    /*
-     * Find all tenants belonging to this owner.
-     */
-
     const tenants =
       await this.tenantModel
         .find({
-          ownerId: user._id,
+          ownerId:
+            user._id,
         })
         .select(
           '_id firstName lastName propertyId',
         )
         .lean();
 
-    if (tenants.length === 0) {
+    if (
+      tenants.length === 0
+    ) {
       return [];
     }
 
-    const tenantIds = tenants.map(
-      (tenant) => tenant._id,
-    );
-
-    /*
-     * Get ALL maintenance requests belonging
-     * to those tenants.
-     *
-     * Do NOT remove Completed requests.
-     */
+    const tenantIds =
+      tenants.map(
+        (tenant) =>
+          tenant._id,
+      );
 
     return this.maintenanceModel
       .find({
@@ -234,41 +253,22 @@ export class MaintenanceService {
     userId: string,
     maintenanceId: string,
   ) {
-    const user =
-      await this.userModel.findById(userId);
-
-    if (!user) {
-      throw new NotFoundException(
-        'User not found',
-      );
-    }
-
-    /*
-     * Delete is currently restricted to the
-     * tenant who owns the request.
-     */
-
-    if (!user.linkingCode) {
-      throw new NotFoundException(
-        'Your account is not linked to a tenant.',
-      );
-    }
-
     const tenant =
-      await this.tenantModel.findOne({
-        linkingCode: user.linkingCode,
-      });
+      await this.resolveTenant(userId);
 
     if (!tenant) {
       throw new NotFoundException(
-        'Linked tenant not found.',
+        'Please link your tenant account first.',
       );
     }
 
     const request =
       await this.maintenanceModel.findOne({
-        _id: maintenanceId,
-        tenantId: tenant._id,
+        _id:
+          maintenanceId,
+
+        tenantId:
+          tenant._id,
       });
 
     if (!request) {
@@ -278,18 +278,20 @@ export class MaintenanceService {
     }
 
     await this.maintenanceModel.deleteOne({
-      _id: request._id,
+      _id:
+        request._id,
     });
 
     return {
       success: true,
+
       message:
         'Maintenance request deleted successfully.',
     };
   }
 
   // =====================================================
-  // UPDATE MAINTENANCE REQUEST
+  // UPDATE
   // OWNER ONLY
   // =====================================================
 
@@ -311,40 +313,10 @@ export class MaintenanceService {
       );
     }
 
-    /*
-     * Find all tenants belonging to this owner.
-     */
-
-    const tenants =
-      await this.tenantModel
-        .find({
-          ownerId: user._id,
-        })
-        .select('_id')
-        .lean();
-
-    if (tenants.length === 0) {
-      throw new NotFoundException(
-        'No tenants linked to this owner.',
-      );
-    }
-
-    const tenantIds = tenants.map(
-      (tenant) => tenant._id,
-    );
-
-    /*
-     * Find the maintenance request only if
-     * it belongs to one of this owner's tenants.
-     */
-
     const request =
-      await this.maintenanceModel.findOne({
-        _id: maintenanceId,
-        tenantId: {
-          $in: tenantIds,
-        },
-      });
+      await this.maintenanceModel.findById(
+        maintenanceId,
+      );
 
     if (!request) {
       throw new NotFoundException(
@@ -352,77 +324,49 @@ export class MaintenanceService {
       );
     }
 
-    // ===================================================
-    // UPDATE STATUS
-    // ===================================================
+    const tenant =
+      await this.tenantModel.findById(
+        request.tenantId,
+      );
 
-    if (body.status !== undefined) {
-      request.status = body.status;
-
-      /*
-       * If completed, record the completion time.
-       */
-
-      if (
-        body.status ===
-        MaintenanceStatus.COMPLETED
-      ) {
-        request.completedAt = new Date();
-      }
-
-      /*
-       * If moved back from Completed to another
-       * status, remove the completion timestamp.
-       */
-
-      else {
-        request.completedAt = undefined;
-      }
+    if (!tenant) {
+      throw new NotFoundException(
+        'Tenant not found.',
+      );
     }
 
-    // ===================================================
-    // UPDATE PRIORITY
-    // ===================================================
-
-    if (body.priority !== undefined) {
-      request.priority = body.priority;
+    if (
+      tenant.ownerId?.toString() !==
+      user._id.toString()
+    ) {
+      throw new NotFoundException(
+        'You are not authorized to update this maintenance request.',
+      );
     }
 
-    // ===================================================
-    // UPDATE OWNER NOTE
-    // ===================================================
+    if (
+      body.status !== undefined
+    ) {
+      request.status =
+        body.status;
+    }
 
-    if (body.ownerNote !== undefined) {
+    if (
+      body.priority !== undefined
+    ) {
+      request.priority =
+        body.priority;
+    }
+
+    if (
+      body.ownerNote !== undefined
+    ) {
       request.ownerNote =
         body.ownerNote;
     }
 
-    // ===================================================
-    // SAVE
-    // ===================================================
-
     await request.save();
 
-    // ===================================================
-    // RETURN UPDATED REQUEST
-    // ===================================================
-
-    /*
-     * Return the updated document with the same
-     * tenant/property information that the owner
-     * page needs.
-     */
-
-    return this.maintenanceModel
-      .findById(request._id)
-      .populate(
-        'tenantId',
-        'firstName lastName roomNumber',
-      )
-      .populate(
-        'propertyId',
-        'title city state',
-      )
-      .exec();
+    return request;
   }
 }

@@ -13,6 +13,11 @@ import {
   TenantSchema,
 } from '../tenant/schemas/tenant.schema';
 
+import {
+  User,
+  UserSchema,
+} from '../users/schemas/user.schema';
+
 import { TenantDocsController } from './tenant_docs.controller';
 import { TenantDocsService } from './tenant_docs.service';
 
@@ -31,6 +36,11 @@ import { TenantDocsService } from './tenant_docs.service';
       {
         name: Tenant.name,
         schema: TenantSchema,
+      },
+
+      {
+        name: User.name,
+        schema: UserSchema,
       },
 
     ]),

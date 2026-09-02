@@ -1,4 +1,6 @@
 export interface TenantDashboard {
+  linked: boolean;
+
   user: {
     id: string;
     name: string;
@@ -10,35 +12,50 @@ export interface TenantDashboard {
 
   tenant: {
     id: string;
-    occupationType: string;
-    occupationDetail: string;
-    companyCollegeName: string;
-    companyCollegeAddress: string;
-    emergencyContactName: string;
-    emergencyContactPhone: string;
-  };
+
+    aadhaar?: string;
+    dob?: string;
+    gender?: string;
+    bloodGroup?: string;
+    nationality?: string;
+
+    occupationType?: string;
+    occupationDetail?: string;
+
+    companyCollegeName?: string;
+    companyCollegeAddress?: string;
+
+    emergencyContactName?: string;
+    emergencyRelationship?: string;
+    emergencyContactPhone?: string;
+
+    address?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
+  } | null;
 
   lease: {
-    _id: string;
-    monthlyRent: number;
-    securityDeposit: number;
-    startDate: string;
-    endDate: string;
-    occupantCount: number;
-    status: string;
+    _id?: string;
+    monthlyRent?: number;
+    securityDeposit?: number;
+    startDate?: string;
+    endDate?: string;
+    occupantCount?: number;
+    status?: string;
   } | null;
 
   property: {
-    _id: string;
-    title: string;
-    address: string;
-    city: string;
-    state: string;
-    monthlyRent: number;
-    images: string[];
-    bedrooms: number;
-    bathrooms: number;
-    propertyType: string;
+    _id?: string;
+    title?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    monthlyRent?: number;
+    images?: string[];
+    bedrooms?: number;
+    bathrooms?: number;
+    propertyType?: string;
   } | null;
 
   recommendedProperties: {
