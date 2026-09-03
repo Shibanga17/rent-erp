@@ -33,11 +33,22 @@ export type TenantDocument = HydratedDocument<Tenant>;
 
 @Schema({
   timestamps: true,
-  collection: 'added_tenants',
+
+  // IMPORTANT:
+  // Tenant data belongs in the tenants collection.
+  collection: 'tenants',
 })
 export class Tenant {
-  // CRITICAL FIX: Made required: false and added sparse: true
-  // This allows the owner to create tenants manually before the tenant makes an account
+  // =========================================================
+  // TENANT ACCOUNT
+  // =========================================================
+  //
+  // This is populated when the tenant creates their account.
+  //
+  // IMPORTANT:
+  // Having this field populated does NOT mean the tenant is
+  // linked to an owner/property.
+  //
   @Prop({
     type: Types.ObjectId,
     ref: User.name,
@@ -47,9 +58,9 @@ export class Tenant {
   })
   user?: Types.ObjectId;
 
-  // ==========================
-  // SHARED FIELDS / FRIEND'S SIDE
-  // ==========================
+  // =========================================================
+  // TENANT PERSONAL INFORMATION
+  // =========================================================
 
   @Prop({ default: '' })
   aadhaar: string;
@@ -66,7 +77,10 @@ export class Tenant {
   @Prop({ default: 'Indian' })
   nationality: string;
 
-  // Occupation
+  // =========================================================
+  // OCCUPATION
+  // =========================================================
+
   @Prop({ enum: OccupationType })
   occupationType: OccupationType;
 
@@ -79,7 +93,10 @@ export class Tenant {
   @Prop({ default: '' })
   companyCollegeAddress: string;
 
-  // Emergency Contact
+  // =========================================================
+  // EMERGENCY CONTACT
+  // =========================================================
+
   @Prop({ default: '' })
   emergencyContactName: string;
 
@@ -89,7 +106,10 @@ export class Tenant {
   @Prop({ default: '' })
   emergencyContactPhone: string;
 
-  // Address
+  // =========================================================
+  // ADDRESS
+  // =========================================================
+
   @Prop({ default: '' })
   address: string;
 
@@ -102,53 +122,98 @@ export class Tenant {
   @Prop({ default: '' })
   pincode: string;
 
-  // ==========================
-  // YOUR FIELDS (OWNER SIDE)
-  // ==========================
-  
-  @Prop({ type: Types.ObjectId, ref: User.name }) 
-  ownerId: Types.ObjectId;
+  // =========================================================
+  // OWNER / PROPERTY LINK
+  // =========================================================
+  //
+  // These fields are EMPTY until the tenant enters the
+  // linking code created by the owner.
+  //
+  // Therefore:
+  //
+  // user       = tenant account exists
+  // ownerId    = owner relationship exists
+  // propertyId = property relationship exists
+  //
+  // A tenant is considered LINKED only when ownerId and
+  // propertyId have been established.
+  //
 
-  @Prop() 
+  @Prop({
+    type: Types.ObjectId,
+    ref: User.name,
+    required: false,
+  })
+  ownerId?: Types.ObjectId;
+
+  @Prop({
+    type: Types.ObjectId,
+    ref: Property.name,
+    required: false,
+  })
+  propertyId?: Types.ObjectId;
+
+  // =========================================================
+  // OWNER-SIDE TENANT INFORMATION
+  // =========================================================
+
+  @Prop()
   firstName: string;
-  
-  @Prop() 
+
+  @Prop()
   lastName: string;
-  
-  @Prop() 
+
+  @Prop()
   email: string;
-  
-  @Prop() 
+
+  @Prop()
   phone: string;
-  
-  @Prop() 
-  governmentId: string; 
-  
-  @Prop({ type: Types.ObjectId, ref: Property.name }) 
-  propertyId: Types.ObjectId;
-  
-  @Prop() 
+
+  @Prop()
+  governmentId: string;
+
+  @Prop()
   roomNumber: string;
-  
-  @Prop() 
+
+  @Prop()
   moveInDate: string;
-  
-  @Prop() 
+
+  @Prop()
   leaseEndDate: string;
-  
-  @Prop() 
+
+  @Prop()
   monthlyRent: number;
-  
-  @Prop() 
+
+  @Prop()
   securityDepositPaid: number;
-  
-  @Prop({ type: [String], default: [] }) 
+
+  // =========================================================
+  // DOCUMENTS
+  // =========================================================
+
+  @Prop({
+    type: [String],
+    default: [],
+  })
   documentUrls: string[];
-  
-  @Prop({ default: 'Active' }) 
+
+  // =========================================================
+  // STATUS
+  // =========================================================
+
+  @Prop({
+    default: 'Active',
+  })
   status: string;
-  
-  @Prop({ type: Object, default: {} })
+
+  // =========================================================
+  // UTILITIES
+  // =========================================================
+
+  @Prop({
+    type: Object,
+    default: {},
+  })
   utilities: {
     electricityType?: string;
     electricityRate?: number;
@@ -158,8 +223,21 @@ export class Tenant {
     parkingCharge?: number;
   };
 
-  @Prop({ default: '' })
+  // =========================================================
+  // LINKING CODE
+  // =========================================================
+  //
+  // This is used when establishing the owner/property
+  // relationship.
+  //
+  // It does NOT determine whether the tenant account exists.
+  //
+
+  @Prop({
+    default: '',
+  })
   linkingCode: string;
 }
 
-export const TenantSchema = SchemaFactory.createForClass(Tenant);
+export const TenantSchema =
+  SchemaFactory.createForClass(Tenant);
