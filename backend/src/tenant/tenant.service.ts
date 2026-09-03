@@ -50,9 +50,9 @@ export class TenantService {
     private readonly leaseModel: Model<LeaseDocument>,
   ) {}
 
-  // =====================================================
-  // CREATE
-  // =====================================================
+  // =========================================================
+  // CREATE TENANT
+  // =========================================================
 
   async create(
     userId: string | Types.ObjectId,
@@ -76,23 +76,26 @@ export class TenantService {
     });
   }
 
-  // =====================================================
+  // =========================================================
   // RESOLVE TENANT
-  // =====================================================
+  // =========================================================
+  //
+  // IMPORTANT:
+  //
+  // Tenant.user is the ONLY source of truth for whether
+  // an account is actually linked to a tenant.
+  //
+  // We intentionally DO NOT use:
+  //
+  // User.linkingCode -> Tenant.linkingCode
+  //
+  // to determine an existing relationship.
+  //
+  // linkingCode is used ONLY inside linkTenant(), when
+  // the user explicitly enters the code.
+  //
+  // =========================================================
 
-  /**
-   * Find the tenant belonging to a user.
-   *
-   * Primary relationship:
-   *
-   * Tenant.user -> User._id
-   *
-   * Legacy fallback:
-   *
-   * User.linkingCode -> Tenant.linkingCode
-   *
-   * If the legacy relationship is found, repair Tenant.user.
-   */
   private async resolveTenant(
     userId: string,
   ): Promise<TenantDocument | null> {
@@ -100,55 +103,17 @@ export class TenantService {
       return null;
     }
 
-    const objectId = new Types.ObjectId(userId);
+    const objectId =
+      new Types.ObjectId(userId);
 
-    // ---------------------------------------------------
-    // Primary lookup
-    // ---------------------------------------------------
-
-    let tenant =
-      await this.tenantModel.findOne({
-        user: objectId,
-      });
-
-    if (tenant) {
-      return tenant;
-    }
-
-    // ---------------------------------------------------
-    // Legacy linking-code lookup
-    // ---------------------------------------------------
-
-    const user =
-      await this.userModel
-        .findById(objectId)
-        .select('linkingCode');
-
-    if (!user?.linkingCode) {
-      return null;
-    }
-
-    tenant =
-      await this.tenantModel.findOne({
-        linkingCode: user.linkingCode,
-      });
-
-    if (!tenant) {
-      return null;
-    }
-
-    // Repair old relationship.
-    if (!tenant.user) {
-      tenant.user = objectId;
-      await tenant.save();
-    }
-
-    return tenant;
+    return this.tenantModel.findOne({
+      user: objectId,
+    });
   }
 
-  // =====================================================
-  // FIND BY USER
-  // =====================================================
+  // =========================================================
+  // FIND TENANT BY USER
+  // =========================================================
 
   async findByUserId(
     userId: string,
@@ -156,9 +121,9 @@ export class TenantService {
     return this.resolveTenant(userId);
   }
 
-  // =====================================================
+  // =========================================================
   // DASHBOARD
-  // =====================================================
+  // =========================================================
 
   async getDashboard(userId: string) {
     const user =
@@ -170,12 +135,19 @@ export class TenantService {
       );
     }
 
+    /*
+     * IMPORTANT:
+     *
+     * If Tenant.user does not point to this user,
+     * the account is considered UNLINKED.
+     */
+
     const tenant =
       await this.resolveTenant(userId);
 
-    // ---------------------------------------------------
-    // USER IS NOT LINKED
-    // ---------------------------------------------------
+    // -------------------------------------------------------
+    // UNLINKED ACCOUNT
+    // -------------------------------------------------------
 
     if (!tenant) {
       const recommendedProperties =
@@ -209,9 +181,9 @@ export class TenantService {
       };
     }
 
-    // ---------------------------------------------------
-    // USER IS LINKED
-    // ---------------------------------------------------
+    // -------------------------------------------------------
+    // LINKED ACCOUNT
+    // -------------------------------------------------------
 
     const lease =
       await this.leaseModel
@@ -248,11 +220,18 @@ export class TenantService {
       tenant: {
         id: tenant._id,
 
-        aadhaar: tenant.aadhaar,
-        dob: tenant.dob,
-        gender: tenant.gender,
+        aadhaar:
+          tenant.aadhaar,
+
+        dob:
+          tenant.dob,
+
+        gender:
+          tenant.gender,
+
         bloodGroup:
           tenant.bloodGroup,
+
         nationality:
           tenant.nationality,
 
@@ -277,10 +256,17 @@ export class TenantService {
         emergencyContactPhone:
           tenant.emergencyContactPhone,
 
-        address: tenant.address,
-        city: tenant.city,
-        state: tenant.state,
-        pincode: tenant.pincode,
+        address:
+          tenant.address,
+
+        city:
+          tenant.city,
+
+        state:
+          tenant.state,
+
+        pincode:
+          tenant.pincode,
       },
 
       lease,
@@ -291,9 +277,9 @@ export class TenantService {
     };
   }
 
-  // =====================================================
+  // =========================================================
   // PROFILE
-  // =====================================================
+  // =========================================================
 
   async getProfile(userId: string) {
     const user =
@@ -308,9 +294,9 @@ export class TenantService {
     const tenant =
       await this.resolveTenant(userId);
 
-    // ---------------------------------------------------
-    // NOT LINKED
-    // ---------------------------------------------------
+    // -------------------------------------------------------
+    // UNLINKED
+    // -------------------------------------------------------
 
     if (!tenant) {
       return {
@@ -318,13 +304,46 @@ export class TenantService {
 
         user,
 
-        tenant: null,
+        /*
+         * Return an empty object rather than null because
+         * the current frontend expects tenant fields to exist.
+         */
+        tenant: {
+          aadhaar: undefined,
+          dob: undefined,
+          gender: undefined,
+          bloodGroup: undefined,
+          nationality: undefined,
+
+          occupationType: undefined,
+          occupationDetail: undefined,
+
+          companyCollegeName:
+            undefined,
+
+          companyCollegeAddress:
+            undefined,
+
+          emergencyContactName:
+            undefined,
+
+          emergencyRelationship:
+            undefined,
+
+          emergencyContactPhone:
+            undefined,
+
+          address: undefined,
+          city: undefined,
+          state: undefined,
+          pincode: undefined,
+        },
       };
     }
 
-    // ---------------------------------------------------
+    // -------------------------------------------------------
     // LINKED
-    // ---------------------------------------------------
+    // -------------------------------------------------------
 
     return {
       linked: true,
@@ -335,9 +354,20 @@ export class TenantService {
     };
   }
 
-  // =====================================================
+  // =========================================================
   // LINK TENANT
-  // =====================================================
+  // =========================================================
+  //
+  // linkingCode is used HERE ONLY.
+  //
+  // User enters:
+  //
+  //     RENT-XXXX
+  //
+  // We find the Tenant with that code and attach
+  // Tenant.user to the currently authenticated user.
+  //
+  // =========================================================
 
   async linkTenant(
     userId: string,
@@ -363,9 +393,13 @@ export class TenantService {
       );
     }
 
+    // Find the tenant using the code the user
+    // explicitly entered.
+
     const tenant =
       await this.tenantModel.findOne({
-        linkingCode: normalizedCode,
+        linkingCode:
+          normalizedCode,
       });
 
     if (!tenant) {
@@ -374,7 +408,10 @@ export class TenantService {
       );
     }
 
-    // Tenant can only belong to one account.
+    // -------------------------------------------------------
+    // ALREADY LINKED CHECK
+    // -------------------------------------------------------
+
     if (
       tenant.user &&
       tenant.user.toString() !==
@@ -385,10 +422,19 @@ export class TenantService {
       );
     }
 
+    // -------------------------------------------------------
+    // LINK
+    // -------------------------------------------------------
+
     tenant.user = user._id;
 
     await tenant.save();
 
+    /*
+     * Keep the User linkingCode for compatibility with
+     * existing data/UI, but DO NOT use it to determine
+     * whether the user is linked.
+     */
     user.linkingCode =
       normalizedCode;
 
@@ -396,13 +442,15 @@ export class TenantService {
 
     return {
       success: true,
-      tenantId: tenant._id,
+
+      tenantId:
+        tenant._id,
     };
   }
 
-  // =====================================================
-  // LEASE
-  // =====================================================
+  // =========================================================
+  // GET LEASE
+  // =========================================================
 
   async getLease(userId: string) {
     const user =
@@ -414,10 +462,22 @@ export class TenantService {
       );
     }
 
-    const tenant =
-      await this.resolveTenant(userId);
+    /*
+     * IMPORTANT:
+     *
+     * This ONLY looks for:
+     *
+     *     Tenant.user === userId
+     *
+     * It does NOT look at User.linkingCode.
+     */
 
-    // No tenant is a valid state.
+    const tenant =
+      await this.tenantModel.findOne({
+        user: new Types.ObjectId(userId),
+      });
+
+    // No actual Tenant.user relationship.
     if (!tenant) {
       return null;
     }
@@ -475,9 +535,9 @@ export class TenantService {
     };
   }
 
-  // =====================================================
+  // =========================================================
   // UPDATE PROFILE
-  // =====================================================
+  // =========================================================
 
   async updateProfile(
     userId: string,
@@ -492,41 +552,46 @@ export class TenantService {
       );
     }
 
+    /*
+     * Updating tenant-specific information requires
+     * an actual Tenant.user relationship.
+     */
+
     const tenant =
       await this.resolveTenant(userId);
 
-    /*
-     * Updating tenant-specific information
-     * requires a linked tenant.
-     */
     if (!tenant) {
       throw new NotFoundException(
-        'Tenant profile not found. Please link your tenant account first.',
+        'Tenant profile not found',
       );
     }
 
-    // ---------------------------------------------------
-    // Update User
-    // ---------------------------------------------------
+    // -------------------------------------------------------
+    // UPDATE USER
+    // -------------------------------------------------------
 
-    user.name = dto.name;
+    user.name =
+      dto.name;
 
-    user.email = dto.email;
+    user.email =
+      dto.email;
 
-    user.phone = dto.phone;
+    user.phone =
+      dto.phone;
 
     if (dto.profilePicture) {
       user.profilePicture =
         dto.profilePicture;
     }
 
-    user.profileCompleted = true;
+    user.profileCompleted =
+      true;
 
     await user.save();
 
-    // ---------------------------------------------------
-    // Update Tenant
-    // ---------------------------------------------------
+    // -------------------------------------------------------
+    // UPDATE TENANT
+    // -------------------------------------------------------
 
     Object.assign(
       tenant,
