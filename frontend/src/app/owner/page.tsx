@@ -80,7 +80,7 @@ async function loadProperties() {
 
     <h2 className="text-3xl font-bold">
 
-        Good to see you, {firstName}
+        Hi!, Good to see you, {firstName}
 
     </h2>
 
