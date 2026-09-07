@@ -1,6 +1,8 @@
 import {
   Injectable,
   NotFoundException,
+  BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 
 import { InjectModel } from '@nestjs/mongoose';
@@ -10,6 +12,8 @@ import {
   Types,
   isValidObjectId,
 } from 'mongoose';
+
+import { randomUUID } from 'crypto';
 
 import {
   Property,
@@ -43,19 +47,6 @@ export class TenantService {
 
   // ============================================================
   // CREATE TENANT ACCOUNT PROFILE
-  // ============================================================
-  //
-  // Called when a tenant creates an account.
-  //
-  // This creates:
-  //
-  // users
-  //   └── User._id
-  //
-  // tenants
-  //   └── user = User._id
-  //
-  // It does NOT mean the tenant is linked to an owner.
   // ============================================================
 
   async create(
@@ -100,23 +91,230 @@ export class TenantService {
   }
 
   // ============================================================
-  // CHECK LINKED STATE
+  // CHECK VALUE
   // ============================================================
-  //
-  // Tenant.user means:
-  //
-  //     "This Tenant belongs to this User."
-  //
-  // It does NOT mean:
-  //
-  //     "This Tenant is linked to an owner."
-  //
-  // The current owner-side flow puts ownerId and propertyId
-  // on the owner-created Tenant record.
-  //
-  // Therefore:
-  //
-  //     ownerId + propertyId = linked
+
+  private hasValue(
+    value: unknown,
+  ): boolean {
+    if (
+      value === null ||
+      value === undefined
+    ) {
+      return false;
+    }
+
+    if (
+      typeof value === 'string'
+    ) {
+      return value.trim().length > 0;
+    }
+
+    return true;
+  }
+
+  // ============================================================
+  // CHECK PROFILE REQUIREMENTS FOR TENANT ID
+  // ============================================================
+
+  private getMissingTenantIdFields(
+    user: UserDocument,
+    tenant: TenantDocument,
+  ): string[] {
+    const missing: string[] = [];
+
+    // ----------------------------------------------------------
+    // USER INFORMATION
+    // ----------------------------------------------------------
+
+    if (!this.hasValue(user.name)) {
+      missing.push('Name');
+    }
+
+    if (!this.hasValue(user.email)) {
+      missing.push('Email');
+    }
+
+    if (!this.hasValue(user.phone)) {
+      missing.push('Phone number');
+    }
+
+    // ----------------------------------------------------------
+    // PERSONAL INFORMATION
+    // ----------------------------------------------------------
+
+    if (!tenant.dob) {
+      missing.push('Date of birth');
+    }
+
+    if (!tenant.gender) {
+      missing.push('Gender');
+    }
+
+    // ----------------------------------------------------------
+    // OCCUPATION
+    // ----------------------------------------------------------
+
+    if (!tenant.occupationType) {
+      missing.push('Occupation');
+    }
+
+    // ----------------------------------------------------------
+    // ADDRESS
+    // ----------------------------------------------------------
+
+    if (!this.hasValue(tenant.address)) {
+      missing.push('Address');
+    }
+
+    if (!this.hasValue(tenant.city)) {
+      missing.push('City');
+    }
+
+    if (!this.hasValue(tenant.state)) {
+      missing.push('State');
+    }
+
+    if (!this.hasValue(tenant.pincode)) {
+      missing.push('PIN code');
+    }
+
+    // ----------------------------------------------------------
+    // EMERGENCY CONTACT
+    // ----------------------------------------------------------
+
+    if (
+      !this.hasValue(
+        tenant.emergencyContactName,
+      )
+    ) {
+      missing.push(
+        'Emergency contact name',
+      );
+    }
+
+    if (
+      !this.hasValue(
+        tenant.emergencyContactPhone,
+      )
+    ) {
+      missing.push(
+        'Emergency contact phone',
+      );
+    }
+
+    return missing;
+  }
+
+  // ============================================================
+  // GENERATE UNIQUE TENANT ID
+  // ============================================================
+
+  async generateTenantId(
+    userId: string,
+  ) {
+    // ----------------------------------------------------------
+    // Find user
+    // ----------------------------------------------------------
+
+    const user =
+      await this.userModel.findById(
+        userId,
+      );
+
+    if (!user) {
+      throw new NotFoundException(
+        'User not found',
+      );
+    }
+
+    // ----------------------------------------------------------
+    // Find tenant profile
+    // ----------------------------------------------------------
+
+    let tenant =
+      await this.resolveTenant(
+        userId,
+      );
+
+    // ----------------------------------------------------------
+    // Create tenant profile if necessary
+    // ----------------------------------------------------------
+
+    if (!tenant) {
+      tenant =
+        await this.tenantModel.create({
+          user: user._id,
+        });
+    }
+
+    // ----------------------------------------------------------
+    // Already has Tenant ID
+    // ----------------------------------------------------------
+
+    if (tenant.tenantId) {
+      return {
+        success: true,
+        tenantId: tenant.tenantId,
+        existing: true,
+      };
+    }
+
+    // ----------------------------------------------------------
+    // Check required profile fields
+    // ----------------------------------------------------------
+
+    const missingFields =
+      this.getMissingTenantIdFields(
+        user,
+        tenant,
+      );
+
+    if (missingFields.length > 0) {
+      throw new BadRequestException({
+        message:
+          'Please complete the required profile information before generating your Tenant ID.',
+        missingFields,
+      });
+    }
+
+    // ----------------------------------------------------------
+    // Generate UUID
+    // ----------------------------------------------------------
+
+    const tenantId =
+      randomUUID();
+
+    // ----------------------------------------------------------
+    // Save
+    // ----------------------------------------------------------
+
+    tenant.tenantId =
+      tenantId;
+
+    try {
+      await tenant.save();
+    } catch (error: any) {
+      if (
+        error?.code === 11000
+      ) {
+        throw new ConflictException(
+          'Could not generate a unique Tenant ID. Please try again.',
+        );
+      }
+
+      throw error;
+    }
+
+    return {
+      success: true,
+      tenantId,
+      existing: false,
+    };
+  }
+
+  // ============================================================
+  // CHECK LINKED STATE
   // ============================================================
 
   private isTenantLinked(
@@ -146,9 +344,13 @@ export class TenantService {
   // GET TENANT DASHBOARD
   // ============================================================
 
-  async getDashboard(userId: string) {
+  async getDashboard(
+    userId: string,
+  ) {
     const user =
-      await this.userModel.findById(userId);
+      await this.userModel.findById(
+        userId,
+      );
 
     if (!user) {
       throw new NotFoundException(
@@ -157,11 +359,9 @@ export class TenantService {
     }
 
     const tenant =
-      await this.resolveTenant(userId);
-
-    // ----------------------------------------------------------
-    // No tenant profile
-    // ----------------------------------------------------------
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       const recommendedProperties =
@@ -193,20 +393,10 @@ export class TenantService {
       };
     }
 
-    // ----------------------------------------------------------
-    // Determine actual linked state
-    // ----------------------------------------------------------
-
     const linked =
-      this.isTenantLinked(tenant);
-
-    // ----------------------------------------------------------
-    // UNLINKED
-    // ----------------------------------------------------------
-    //
-    // The account has a Tenant document, but that document
-    // is not associated with an owner/property.
-    // ----------------------------------------------------------
+      this.isTenantLinked(
+        tenant,
+      );
 
     if (!linked) {
       const recommendedProperties =
@@ -239,40 +429,20 @@ export class TenantService {
       };
     }
 
-    // ----------------------------------------------------------
-    // LINKED
-    // ----------------------------------------------------------
-    //
-    // At this point the Tenant document contains:
-    //
-    // ownerId
-    // propertyId
-    // roomNumber
-    // moveInDate
-    // leaseEndDate
-    // monthlyRent
-    // securityDepositPaid
-    // utilities
-    // linkingCode
-    //
-    // So this Tenant document IS the current lease source.
-    // ----------------------------------------------------------
-
-    await tenant.populate('propertyId');
+    await tenant.populate(
+      'propertyId',
+    );
 
     const property: any =
       tenant.propertyId;
-
-    // ----------------------------------------------------------
-    // Lease information comes from Tenant
-    // ----------------------------------------------------------
 
     const lease = {
       _id: tenant._id,
 
       tenantId: tenant._id,
 
-      ownerId: tenant.ownerId,
+      ownerId:
+        tenant.ownerId,
 
       propertyId:
         tenant.propertyId,
@@ -337,9 +507,13 @@ export class TenantService {
   // GET TENANT PROFILE
   // ============================================================
 
-  async getProfile(userId: string) {
+  async getProfile(
+    userId: string,
+  ) {
     const user =
-      await this.userModel.findById(userId);
+      await this.userModel.findById(
+        userId,
+      );
 
     if (!user) {
       throw new NotFoundException(
@@ -348,11 +522,9 @@ export class TenantService {
     }
 
     const tenant =
-      await this.resolveTenant(userId);
-
-    // ----------------------------------------------------------
-    // No Tenant document
-    // ----------------------------------------------------------
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       return {
@@ -361,7 +533,8 @@ export class TenantService {
         user,
 
         tenant: {
-          occupationType: undefined,
+          occupationType:
+            undefined,
           occupationDetail: '',
           companyCollegeName: '',
           companyCollegeAddress: '',
@@ -381,14 +554,10 @@ export class TenantService {
       };
     }
 
-    // ----------------------------------------------------------
-    // IMPORTANT:
-    //
-    // Tenant existence != linked.
-    // ----------------------------------------------------------
-
     const linked =
-      this.isTenantLinked(tenant);
+      this.isTenantLinked(
+        tenant,
+      );
 
     return {
       linked,
@@ -400,28 +569,7 @@ export class TenantService {
   }
 
   // ============================================================
-  // LINK TENANT USING OWNER LINKING CODE
-  // ============================================================
-  //
-  // Existing architecture:
-  //
-  // OWNER:
-  //
-  //     creates Tenant record
-  //     ownerId
-  //     propertyId
-  //     linkingCode
-  //     lease information
-  //
-  // TENANT:
-  //
-  //     enters linkingCode
-  //
-  // RESULT:
-  //
-  //     owner-created Tenant.user = tenant User._id
-  //
-  // No architecture redesign here.
+  // OLD LINK TENANT USING LINKING CODE
   // ============================================================
 
   async linkTenant(
@@ -429,7 +577,9 @@ export class TenantService {
     linkingCode: string,
   ) {
     const user =
-      await this.userModel.findById(userId);
+      await this.userModel.findById(
+        userId,
+      );
 
     if (!user) {
       throw new NotFoundException(
@@ -448,10 +598,6 @@ export class TenantService {
       );
     }
 
-    // ----------------------------------------------------------
-    // Check whether this account is already linked
-    // ----------------------------------------------------------
-
     const existingTenant =
       await this.tenantModel.findOne({
         user: user._id,
@@ -468,13 +614,10 @@ export class TenantService {
       );
     }
 
-    // ----------------------------------------------------------
-    // Find owner-created tenant record
-    // ----------------------------------------------------------
-
     const tenant =
       await this.tenantModel.findOne({
-        linkingCode: normalizedCode,
+        linkingCode:
+          normalizedCode,
       });
 
     if (!tenant) {
@@ -482,11 +625,6 @@ export class TenantService {
         'Invalid linking code',
       );
     }
-
-    // ----------------------------------------------------------
-    // Make sure code belongs to an actual
-    // owner/property relationship.
-    // ----------------------------------------------------------
 
     if (
       !tenant.ownerId ||
@@ -496,10 +634,6 @@ export class TenantService {
         'This linking code is not associated with an owner and property.',
       );
     }
-
-    // ----------------------------------------------------------
-    // Make sure code has not already been claimed
-    // ----------------------------------------------------------
 
     if (
       tenant.user &&
@@ -511,19 +645,10 @@ export class TenantService {
       );
     }
 
-    // ----------------------------------------------------------
-    // Attach tenant account to owner-created
-    // tenant record.
-    // ----------------------------------------------------------
-
-    tenant.user = user._id;
+    tenant.user =
+      user._id;
 
     await tenant.save();
-
-    // ----------------------------------------------------------
-    // Keep existing User linkingCode behavior
-    // for compatibility with current architecture.
-    // ----------------------------------------------------------
 
     user.linkingCode =
       normalizedCode;
@@ -550,19 +675,14 @@ export class TenantService {
   // ============================================================
   // GET TENANT LEASE
   // ============================================================
-  //
-  // IMPORTANT:
-  //
-  // There is no requirement for a separate Lease document
-  // in the current owner-tenant flow.
-  //
-  // OwnerTenantService stores lease information directly
-  // on the Tenant document.
-  // ============================================================
 
-  async getLease(userId: string) {
+  async getLease(
+    userId: string,
+  ) {
     const user =
-      await this.userModel.findById(userId);
+      await this.userModel.findById(
+        userId,
+      );
 
     if (!user) {
       throw new NotFoundException(
@@ -571,19 +691,13 @@ export class TenantService {
     }
 
     const tenant =
-      await this.resolveTenant(userId);
-
-    // ----------------------------------------------------------
-    // No tenant account
-    // ----------------------------------------------------------
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       return null;
     }
-
-    // ----------------------------------------------------------
-    // Tenant account exists but isn't linked
-    // ----------------------------------------------------------
 
     if (
       !tenant.ownerId ||
@@ -592,21 +706,12 @@ export class TenantService {
       return null;
     }
 
-    // ----------------------------------------------------------
-    // Get property
-    // ----------------------------------------------------------
-
     await tenant.populate(
       'propertyId',
     );
 
     const property: any =
       tenant.propertyId;
-
-    // ----------------------------------------------------------
-    // Current lease information
-    // comes directly from Tenant.
-    // ----------------------------------------------------------
 
     const lease = {
       _id: tenant._id,
@@ -649,6 +754,9 @@ export class TenantService {
         _id: tenant._id,
 
         user: tenant.user,
+
+        tenantId:
+          tenant.tenantId,
 
         firstName:
           tenant.firstName,
@@ -710,8 +818,29 @@ export class TenantService {
     userId: string,
     dto: UpdateProfileDto,
   ) {
+    // ----------------------------------------------------------
+    // Find user
+    // ----------------------------------------------------------
+
+    const user =
+      await this.userModel.findById(
+        userId,
+      );
+
+    if (!user) {
+      throw new NotFoundException(
+        'User not found',
+      );
+    }
+
+    // ----------------------------------------------------------
+    // Find tenant
+    // ----------------------------------------------------------
+
     const tenant =
-      await this.resolveTenant(userId);
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       throw new NotFoundException(
@@ -719,11 +848,155 @@ export class TenantService {
       );
     }
 
-    Object.assign(
-      tenant,
-      dto,
-    );
+    // ----------------------------------------------------------
+    // USER FIELDS
+    // ----------------------------------------------------------
 
+    user.name =
+      dto.name;
+
+    user.email =
+      dto.email;
+
+    user.phone =
+      dto.phone;
+
+    if (
+      dto.profilePicture !==
+      undefined
+    ) {
+      user.profilePicture =
+        dto.profilePicture;
+    }
+
+    // ----------------------------------------------------------
+    // TENANT FIELDS
+    // ----------------------------------------------------------
+
+    if (
+      dto.aadhaar !== undefined
+    ) {
+      tenant.aadhaar =
+        dto.aadhaar;
+    }
+
+    if (
+      dto.dob !== undefined
+    ) {
+      tenant.dob =
+        new Date(dto.dob);
+    }
+
+    if (
+      dto.gender !== undefined
+    ) {
+      tenant.gender =
+        dto.gender;
+    }
+
+    if (
+      dto.bloodGroup !== undefined
+    ) {
+      tenant.bloodGroup =
+        dto.bloodGroup;
+    }
+
+    if (
+      dto.nationality !== undefined
+    ) {
+      tenant.nationality =
+        dto.nationality;
+    }
+
+    if (
+      dto.occupationType !==
+      undefined
+    ) {
+      tenant.occupationType =
+        dto.occupationType;
+    }
+
+    if (
+      dto.occupationDetail !==
+      undefined
+    ) {
+      tenant.occupationDetail =
+        dto.occupationDetail;
+    }
+
+    if (
+      dto.companyCollegeName !==
+      undefined
+    ) {
+      tenant.companyCollegeName =
+        dto.companyCollegeName;
+    }
+
+    if (
+      dto.companyCollegeAddress !==
+      undefined
+    ) {
+      tenant.companyCollegeAddress =
+        dto.companyCollegeAddress;
+    }
+
+    if (
+      dto.emergencyContactName !==
+      undefined
+    ) {
+      tenant.emergencyContactName =
+        dto.emergencyContactName;
+    }
+
+    if (
+      dto.emergencyRelationship !==
+      undefined
+    ) {
+      tenant.emergencyRelationship =
+        dto.emergencyRelationship;
+    }
+
+    if (
+      dto.emergencyContactPhone !==
+      undefined
+    ) {
+      tenant.emergencyContactPhone =
+        dto.emergencyContactPhone;
+    }
+
+    if (
+      dto.address !== undefined
+    ) {
+      tenant.address =
+        dto.address;
+    }
+
+    if (
+      dto.city !== undefined
+    ) {
+      tenant.city =
+        dto.city;
+    }
+
+    if (
+      dto.state !== undefined
+    ) {
+      tenant.state =
+        dto.state;
+    }
+
+    if (
+      dto.pincode !== undefined
+    ) {
+      tenant.pincode =
+        dto.pincode;
+    }
+
+    // ----------------------------------------------------------
+    // SAVE BOTH DOCUMENTS
+    // ----------------------------------------------------------
+
+    await user.save();
     await tenant.save();
 
     return this.getProfile(

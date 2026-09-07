@@ -33,22 +33,13 @@ export type TenantDocument = HydratedDocument<Tenant>;
 
 @Schema({
   timestamps: true,
-
-  // IMPORTANT:
-  // Tenant data belongs in the tenants collection.
   collection: 'tenants',
 })
 export class Tenant {
-  // =========================================================
+  // ============================================================
   // TENANT ACCOUNT
-  // =========================================================
-  //
-  // This is populated when the tenant creates their account.
-  //
-  // IMPORTANT:
-  // Having this field populated does NOT mean the tenant is
-  // linked to an owner/property.
-  //
+  // ============================================================
+
   @Prop({
     type: Types.ObjectId,
     ref: User.name,
@@ -58,9 +49,30 @@ export class Tenant {
   })
   user?: Types.ObjectId;
 
-  // =========================================================
+  // ============================================================
+  // UNIQUE TENANT ID
+  // ============================================================
+  //
+  // This is the identifier that a tenant gives to an owner.
+  //
+  // It identifies the tenant account.
+  //
+  // It does NOT mean that the tenant is linked to an owner.
+  //
+  // Linking happens separately through the LinkRequest flow.
+  // ============================================================
+
+  @Prop({
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true,
+  })
+  tenantId?: string;
+
+  // ============================================================
   // TENANT PERSONAL INFORMATION
-  // =========================================================
+  // ============================================================
 
   @Prop({ default: '' })
   aadhaar: string;
@@ -77,9 +89,9 @@ export class Tenant {
   @Prop({ default: 'Indian' })
   nationality: string;
 
-  // =========================================================
+  // ============================================================
   // OCCUPATION
-  // =========================================================
+  // ============================================================
 
   @Prop({ enum: OccupationType })
   occupationType: OccupationType;
@@ -93,9 +105,9 @@ export class Tenant {
   @Prop({ default: '' })
   companyCollegeAddress: string;
 
-  // =========================================================
+  // ============================================================
   // EMERGENCY CONTACT
-  // =========================================================
+  // ============================================================
 
   @Prop({ default: '' })
   emergencyContactName: string;
@@ -106,9 +118,9 @@ export class Tenant {
   @Prop({ default: '' })
   emergencyContactPhone: string;
 
-  // =========================================================
+  // ============================================================
   // ADDRESS
-  // =========================================================
+  // ============================================================
 
   @Prop({ default: '' })
   address: string;
@@ -122,22 +134,9 @@ export class Tenant {
   @Prop({ default: '' })
   pincode: string;
 
-  // =========================================================
+  // ============================================================
   // OWNER / PROPERTY LINK
-  // =========================================================
-  //
-  // These fields are EMPTY until the tenant enters the
-  // linking code created by the owner.
-  //
-  // Therefore:
-  //
-  // user       = tenant account exists
-  // ownerId    = owner relationship exists
-  // propertyId = property relationship exists
-  //
-  // A tenant is considered LINKED only when ownerId and
-  // propertyId have been established.
-  //
+  // ============================================================
 
   @Prop({
     type: Types.ObjectId,
@@ -153,9 +152,9 @@ export class Tenant {
   })
   propertyId?: Types.ObjectId;
 
-  // =========================================================
+  // ============================================================
   // OWNER-SIDE TENANT INFORMATION
-  // =========================================================
+  // ============================================================
 
   @Prop()
   firstName: string;
@@ -187,9 +186,9 @@ export class Tenant {
   @Prop()
   securityDepositPaid: number;
 
-  // =========================================================
+  // ============================================================
   // DOCUMENTS
-  // =========================================================
+  // ============================================================
 
   @Prop({
     type: [String],
@@ -197,18 +196,18 @@ export class Tenant {
   })
   documentUrls: string[];
 
-  // =========================================================
+  // ============================================================
   // STATUS
-  // =========================================================
+  // ============================================================
 
   @Prop({
     default: 'Active',
   })
   status: string;
 
-  // =========================================================
+  // ============================================================
   // UTILITIES
-  // =========================================================
+  // ============================================================
 
   @Prop({
     type: Object,
@@ -223,15 +222,14 @@ export class Tenant {
     parkingCharge?: number;
   };
 
-  // =========================================================
-  // LINKING CODE
-  // =========================================================
+  // ============================================================
+  // OLD LINKING CODE
+  // ============================================================
   //
-  // This is used when establishing the owner/property
-  // relationship.
+  // Kept temporarily for compatibility with the old flow.
   //
-  // It does NOT determine whether the tenant account exists.
-  //
+  // This can be removed after LinkRequest migration is complete.
+  // ============================================================
 
   @Prop({
     default: '',

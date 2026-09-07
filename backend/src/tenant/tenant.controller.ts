@@ -21,6 +21,10 @@ export class TenantController {
     private readonly tenantService: TenantService,
   ) {}
 
+  // ============================================================
+  // TENANT DASHBOARD
+  // ============================================================
+
   @UseGuards(JwtAuthGuard)
   @Get()
   async getDashboard(
@@ -36,11 +40,47 @@ export class TenantController {
     );
   }
 
-@Get('lease')
-@UseGuards(JwtAuthGuard)
-getLease(@Req() req: any) {
-  return this.tenantService.getLease(req.user.userId);
-}
+  // ============================================================
+  // TENANT LEASE
+  // ============================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Get('lease')
+  async getLease(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+  ) {
+    return this.tenantService.getLease(
+      req.user.userId,
+    );
+  }
+
+  // ============================================================
+  // GENERATE UNIQUE TENANT ID
+  // ============================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Post('generate-id')
+  async generateTenantId(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+  ) {
+    return this.tenantService.generateTenantId(
+      req.user.userId,
+    );
+  }
+
+  // ============================================================
+  // TENANT PROFILE
+  // ============================================================
 
   @UseGuards(JwtAuthGuard)
   @Get('profile')
@@ -57,17 +97,42 @@ getLease(@Req() req: any) {
     );
   }
 
-@Post('link')
-@UseGuards(JwtAuthGuard)
-linkTenant(
-  @Req() req: any,
-  @Body() body: { linkingCode: string },
-) {
-  return this.tenantService.linkTenant(
-    req.user.userId,
-    body.linkingCode,
-  );
-}
+  // ============================================================
+  // OLD LINKING-CODE FLOW
+  // ============================================================
+  //
+  // Kept temporarily for compatibility.
+  //
+  // We can remove this once the new:
+  //
+  // Tenant ID -> Owner Request -> Tenant Accept
+  //
+  // flow is fully implemented.
+  // ============================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Post('link')
+  async linkTenant(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+    @Body()
+    body: {
+      linkingCode: string;
+    },
+  ) {
+    return this.tenantService.linkTenant(
+      req.user.userId,
+      body.linkingCode,
+    );
+  }
+
+  // ============================================================
+  // UPDATE TENANT PROFILE
+  // ============================================================
 
   @UseGuards(JwtAuthGuard)
   @Patch('profile')
@@ -78,7 +143,6 @@ linkTenant(
         userId: string;
       };
     },
-
     @Body()
     dto: UpdateProfileDto,
   ) {
