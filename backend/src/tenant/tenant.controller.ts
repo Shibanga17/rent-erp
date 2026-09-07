@@ -6,15 +6,15 @@ import {
   Req,
   UseGuards,
   Post,
-  Param, // <--- Added Param here!
+  Param,
 } from '@nestjs/common';
 
 import { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-
 import { TenantService } from './tenant.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { CreateLinkRequestDto } from './dto/create-link-request.dto';
 
 @Controller('tenants')
 export class TenantController {
@@ -99,34 +99,84 @@ export class TenantController {
   }
 
   // ============================================================
-  // NEW: SEARCH TENANT ACCOUNT FOR ONBOARDING
+  // SEARCH TENANT ACCOUNT FOR ONBOARDING
   // ============================================================
 
   @UseGuards(JwtAuthGuard)
   @Get('search/:tenantId')
-  async searchTenant(@Param('tenantId') tenantId: string) {
-    return this.tenantService.searchByTenantId(tenantId);
+  async searchTenant(
+    @Param('tenantId') tenantId: string,
+  ) {
+    return this.tenantService.searchByTenantId(
+      tenantId,
+    );
   }
 
   // ============================================================
-  // NEW: ASSIGN LEASE TO TENANT (INVITE-FIRST WORKFLOW)
+  // TENANT LINK REQUESTS
+  // ============================================================
+  //
+  // These are tenancy requests sent by owners.
+  //
+  // GET /tenants/link-requests
+  //
+  // Returns all requests belonging to the logged-in tenant.
   // ============================================================
 
   @UseGuards(JwtAuthGuard)
-  @Post('assign-lease')
-  async createLease(
+  @Get('link-requests')
+  async getLinkRequests(
     @Req()
     req: Request & {
       user: {
         userId: string;
       };
     },
-    @Body()
-    body: any,
   ) {
-    return this.tenantService.assignLease(
+    return this.tenantService.getLinkRequestsForTenant(
       req.user.userId,
-      body,
+    );
+  }
+
+  // ============================================================
+  // ACCEPT LINK REQUEST
+  // ============================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Post('link-requests/:requestId/accept')
+  async acceptLinkRequest(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+    @Param('requestId') requestId: string,
+  ) {
+    return this.tenantService.acceptLinkRequest(
+      req.user.userId,
+      requestId,
+    );
+  }
+
+  // ============================================================
+  // REJECT LINK REQUEST
+  // ============================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Post('link-requests/:requestId/reject')
+  async rejectLinkRequest(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+    @Param('requestId') requestId: string,
+  ) {
+    return this.tenantService.rejectLinkRequest(
+      req.user.userId,
+      requestId,
     );
   }
 
@@ -152,4 +202,16 @@ export class TenantController {
     );
   }
 
-} // <-- The class now perfectly wraps all methods!
+
+  @UseGuards(JwtAuthGuard)
+@Post('link-requests')
+async createLinkRequest(
+  @Req() req: Request & { user: { userId: string } },
+  @Body() dto: CreateLinkRequestDto,
+) {
+  return this.tenantService.createLinkRequest(
+    req.user.userId,
+    dto,
+  );
+}
+}

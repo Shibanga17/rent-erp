@@ -1,21 +1,61 @@
-import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import {
+  Prop,
+  Schema,
+  SchemaFactory,
+} from '@nestjs/mongoose';
 
-import { Property } from '../../properties/schemas/property.schema';
+import {
+  HydratedDocument,
+  Types,
+} from 'mongoose';
+
+import { User } from '../../users/schemas/user.schema';
 import { Tenant } from '../../tenant/schemas/tenant.schema';
+import { Property } from '../../properties/schemas/property.schema';
 
-export type LeaseDocument = HydratedDocument<Lease>;
+export type LeaseDocument =
+  HydratedDocument<Lease>;
 
 export enum LeaseStatus {
-  ACTIVE = 'Active',
-  EXPIRED = 'Expired',
-  TERMINATED = 'Terminated',
+  ACTIVE = 'ACTIVE',
+  ENDED = 'ENDED',
+  TERMINATED = 'TERMINATED',
 }
 
 @Schema({
   timestamps: true,
+  collection: 'leases',
 })
 export class Lease {
+  // ============================================================
+  // TENANT
+  // ============================================================
+
+  @Prop({
+    type: Types.ObjectId,
+    ref: Tenant.name,
+    required: true,
+    unique: true,
+    index: true,
+  })
+  tenant: Types.ObjectId;
+
+  // ============================================================
+  // OWNER
+  // ============================================================
+
+  @Prop({
+    type: Types.ObjectId,
+    ref: User.name,
+    required: true,
+    index: true,
+  })
+  owner: Types.ObjectId;
+
+  // ============================================================
+  // PROPERTY
+  // ============================================================
+
   @Prop({
     type: Types.ObjectId,
     ref: Property.name,
@@ -23,46 +63,80 @@ export class Lease {
   })
   property: Types.ObjectId;
 
+  // ============================================================
+  // UNIT / ROOM
+  // ============================================================
+
   @Prop({
-    type: Types.ObjectId,
-    ref: Tenant.name,
     required: true,
   })
-  primaryTenant: Types.ObjectId;
+  roomNumber: string;
+
+  // ============================================================
+  // FINANCIAL TERMS
+  // ============================================================
 
   @Prop({
     required: true,
     min: 0,
   })
-  securityDeposit: number;
+  rent: number;
 
   @Prop({
-    required: true,
+    required: false,
     min: 0,
   })
-  monthlyRent: number;
+  securityDeposit?: number;
+
+  // ============================================================
+  // DATES
+  // ============================================================
+
+  @Prop()
+  leaseStartDate?: string;
+
+  @Prop()
+  leaseEndDate?: string;
+
+  // ============================================================
+  // BILL RESPONSIBILITIES
+  // ============================================================
 
   @Prop({
-    required: true,
+    type: Object,
+    default: {},
   })
-  startDate: Date;
+  bills: Record<string, string>;
+
+  // ============================================================
+  // STATUS
+  // ============================================================
 
   @Prop({
-    required: true,
-  })
-  endDate: Date;
-
-  @Prop({
-    default: 1,
-    min: 1,
-  })
-  occupantCount: number;
-
-  @Prop({
-    enum: LeaseStatus,
+    enum: Object.values(LeaseStatus),
     default: LeaseStatus.ACTIVE,
+    index: true,
   })
   status: LeaseStatus;
+
+  // ============================================================
+  // PDF
+  // ============================================================
+
+  @Prop()
+  pdfUrl?: string;
+
+  // ============================================================
+  // SOURCE LINK REQUEST
+  // ============================================================
+
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'LinkRequest',
+    required: false,
+  })
+  linkRequestId?: Types.ObjectId;
 }
 
-export const LeaseSchema = SchemaFactory.createForClass(Lease);
+export const LeaseSchema =
+  SchemaFactory.createForClass(Lease);

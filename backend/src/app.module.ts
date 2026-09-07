@@ -11,7 +11,7 @@ import { OwnerModule } from './owner/owner.module';
 import { PropertiesModule } from './properties/properties.module';
 import { TenantModule } from './tenant/tenant.module';
 import { UsersModule } from './users/users.module';
-import { LeaseModule } from './lease/lease.module';
+//import { LeaseModule } from './lease/lease.module';
 import { OwnerTenantModule } from './owner-tenant/owner-tenant.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { TenantDocsModule } from './tenant_docs/tenant_docs.module';
@@ -34,7 +34,7 @@ import { OwnerDocsModule } from './owner_docs/owner_docs.module';
     PropertiesModule,
     TenantModule,
     UsersModule,
-    LeaseModule,
+    //LeaseModule,
     OwnerTenantModule,
     CloudinaryModule,
     TenantDocsModule,

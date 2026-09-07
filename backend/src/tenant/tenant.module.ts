@@ -10,6 +10,11 @@ import {
 } from './schemas/tenant.schema';
 
 import {
+  LinkRequest,
+  LinkRequestSchema,
+} from './schemas/link-request.schema';
+
+import {
   User,
   UserSchema,
 } from '../users/schemas/user.schema';
@@ -32,6 +37,10 @@ import {
         schema: TenantSchema,
       },
       {
+        name: LinkRequest.name,
+        schema: LinkRequestSchema,
+      },
+      {
         name: User.name,
         schema: UserSchema,
       },
@@ -45,8 +54,17 @@ import {
       },
     ]),
   ],
-  controllers: [TenantController],
-  providers: [TenantService],
-  exports: [TenantService],
+
+  controllers: [
+    TenantController,
+  ],
+
+  providers: [
+    TenantService,
+  ],
+
+  exports: [
+    TenantService,
+  ],
 })
 export class TenantModule {}
