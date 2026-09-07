@@ -24,21 +24,17 @@ import {
 export class OwnerService {
   constructor(
     @InjectModel(Owner.name)
-    private readonly ownerModel:
-      Model<OwnerDocument>,
+    private readonly ownerModel: Model<OwnerDocument>,
 
     @InjectModel(User.name)
-    private readonly userModel:
-      Model<UserDocument>,
+    private readonly userModel: Model<UserDocument>,
   ) {}
 
   // ============================================================
   // CREATE OWNER
   // ============================================================
 
-  async create(
-    userId: Types.ObjectId,
-  ) {
+  async create(userId: Types.ObjectId) {
     return this.ownerModel.create({
       user: userId,
     });
@@ -48,27 +44,23 @@ export class OwnerService {
   // GET OWNER PROFILE
   // ============================================================
 
-  async getProfile(
-    userId: string,
-  ) {
-    const user =
-      await this.userModel.findById(userId);
+  async getProfile(userId: string) {
+    const user = await this.userModel.findById(userId);
 
     if (!user) {
-      throw new NotFoundException(
-        'User not found',
-      );
+      throw new NotFoundException('User not found');
     }
 
-    const owner =
-      await this.ownerModel.findOne({
-        user: user._id,
-      });
+    // Changed to 'let' so we can dynamically assign it if it's missing
+    let owner = await this.ownerModel.findOne({
+      user: user._id,
+    });
 
+    // ==========================================================
+    // AUTO-CREATE OWNER PROFILE IF IT DOESN'T EXIST
+    // ==========================================================
     if (!owner) {
-      throw new NotFoundException(
-        'Owner profile not found',
-      );
+      owner = await this.create(user._id as Types.ObjectId);
     }
 
     return {
@@ -77,12 +69,9 @@ export class OwnerService {
         name: user.name,
         email: user.email,
         phone: user.phone,
-        profilePicture:
-          user.profilePicture,
-        emailVerified:
-          user.emailVerified,
-        phoneVerified:
-          user.phoneVerified,
+        profilePicture: user.profilePicture,
+        emailVerified: user.emailVerified,
+        phoneVerified: user.phoneVerified,
       },
 
       owner: {
@@ -95,17 +84,11 @@ export class OwnerService {
   // UPDATE OWNER PROFILE
   // ============================================================
 
-  async updateProfile(
-    userId: string,
-    body: any,
-  ) {
-    const user =
-      await this.userModel.findById(userId);
+  async updateProfile(userId: string, body: any) {
+    const user = await this.userModel.findById(userId);
 
     if (!user) {
-      throw new NotFoundException(
-        'User not found',
-      );
+      throw new NotFoundException('User not found');
     }
 
     // ==========================
@@ -124,11 +107,8 @@ export class OwnerService {
       user.phone = body.phone;
     }
 
-    if (
-      body.profilePicture !== undefined
-    ) {
-      user.profilePicture =
-        body.profilePicture;
+    if (body.profilePicture !== undefined) {
+      user.profilePicture = body.profilePicture;
     }
 
     await user.save();
@@ -140,9 +120,7 @@ export class OwnerService {
   // PROPERTY OWNER DISPLAY
   // ============================================================
 
-  async findById(
-    ownerId: string,
-  ) {
+  async findById(ownerId: string) {
     return this.ownerModel
       .findById(ownerId)
       .populate(
