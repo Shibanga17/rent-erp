@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards,
   Post,
+  Param, // <--- Added Param here!
 } from '@nestjs/common';
 
 import { Request } from 'express';
@@ -98,21 +99,22 @@ export class TenantController {
   }
 
   // ============================================================
-  // OLD LINKING-CODE FLOW
-  // ============================================================
-  //
-  // Kept temporarily for compatibility.
-  //
-  // We can remove this once the new:
-  //
-  // Tenant ID -> Owner Request -> Tenant Accept
-  //
-  // flow is fully implemented.
+  // NEW: SEARCH TENANT ACCOUNT FOR ONBOARDING
   // ============================================================
 
   @UseGuards(JwtAuthGuard)
-  @Post('link')
-  async linkTenant(
+  @Get('search/:tenantId')
+  async searchTenant(@Param('tenantId') tenantId: string) {
+    return this.tenantService.searchByTenantId(tenantId);
+  }
+
+  // ============================================================
+  // NEW: ASSIGN LEASE TO TENANT (INVITE-FIRST WORKFLOW)
+  // ============================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Post('assign-lease')
+  async createLease(
     @Req()
     req: Request & {
       user: {
@@ -120,13 +122,11 @@ export class TenantController {
       };
     },
     @Body()
-    body: {
-      linkingCode: string;
-    },
+    body: any,
   ) {
-    return this.tenantService.linkTenant(
+    return this.tenantService.assignLease(
       req.user.userId,
-      body.linkingCode,
+      body,
     );
   }
 
@@ -151,4 +151,5 @@ export class TenantController {
       dto,
     );
   }
-}
+
+} // <-- The class now perfectly wraps all methods!
