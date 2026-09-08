@@ -47,6 +47,41 @@ interface Property {
   state?: string;
 }
 
+/* =========================================================
+   BILL TYPES
+   ========================================================= */
+
+type BillResponsibility = "TENANT" | "OWNER" | "SPLIT";
+
+type BillingType = "FIXED" | "PER_UNIT";
+
+interface BillConfig {
+  name?: string;
+  responsibility?: BillResponsibility | string;
+  billingType?: BillingType | string;
+  amount?: string | number;
+}
+
+/*
+ * Supports both:
+ *
+ * NEW:
+ * {
+ *   Electricity: {
+ *     name: "Electricity",
+ *     responsibility: "TENANT",
+ *     billingType: "PER_UNIT",
+ *     amount: "8"
+ *   }
+ * }
+ *
+ * OLD:
+ * {
+ *   Electricity: "TENANT"
+ * }
+ */
+type Bills = Record<string, string | number | BillConfig | null | undefined>;
+
 interface LinkRequest {
   id: string;
 
@@ -63,7 +98,7 @@ interface LinkRequest {
   leaseStartDate?: string;
   leaseEndDate?: string;
 
-  bills?: Record<string, string>;
+  bills?: Bills;
 
   status:
     | "PENDING"
@@ -103,7 +138,7 @@ interface LeaseResponse {
     roomNumber?: string;
   };
 
-  bills?: Record<string, string>;
+  bills?: Bills;
 
   lease?: {
     _id?: string;
@@ -173,20 +208,270 @@ function formatBillName(name: string) {
 }
 
 /* =========================================================
+   BILL HELPERS
+   ========================================================= */
+
+function isBillConfig(value: unknown): value is BillConfig {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
+function getBillDisplayName(
+  key: string,
+  value: string | number | BillConfig | null | undefined,
+) {
+  if (isBillConfig(value) && value.name) {
+    return formatBillName(value.name);
+  }
+
+  return formatBillName(key);
+}
+
+function getBillResponsibility(
+  value: string | number | BillConfig | null | undefined,
+) {
+  if (isBillConfig(value)) {
+    return value.responsibility || "—";
+  }
+
+  if (typeof value === "string") {
+    return value;
+  }
+
+  return "—";
+}
+
+function getBillingType(
+  value: string | number | BillConfig | null | undefined,
+) {
+  if (!isBillConfig(value)) {
+    return null;
+  }
+
+  return value.billingType || null;
+}
+
+function getBillAmount(
+  value: string | number | BillConfig | null | undefined,
+) {
+  if (!isBillConfig(value)) {
+    return null;
+  }
+
+  if (
+    value.amount === undefined ||
+    value.amount === null ||
+    value.amount === ""
+  ) {
+    return null;
+  }
+
+  return value.amount;
+}
+
+function formatResponsibility(value?: string) {
+  if (!value) {
+    return "—";
+  }
+
+  switch (value.toUpperCase()) {
+    case "TENANT":
+      return "Tenant pays";
+
+    case "OWNER":
+      return "Owner pays";
+
+    case "SPLIT":
+      return "Split";
+
+    default:
+      return value;
+  }
+}
+
+function formatBillingType(value?: string) {
+  if (!value) {
+    return "";
+  }
+
+  switch (value.toUpperCase()) {
+    case "FIXED":
+      return "Fixed";
+
+    case "PER_UNIT":
+      return "Per unit";
+
+    default:
+      return value.replace(/[_-]/g, " ");
+  }
+}
+
+function formatBillAmount(
+  value: string | number | null,
+  billingType?: string | null,
+) {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  const amount = String(value);
+
+  if (billingType?.toUpperCase() === "PER_UNIT") {
+    return `₹${amount} / unit`;
+  }
+
+  return `₹${amount}`;
+}
+
+/* =========================================================
+   BILL COMPONENT
+   ========================================================= */
+
+function BillsDisplay({
+  bills,
+  compact = false,
+}: {
+  bills?: Bills;
+  compact?: boolean;
+}) {
+  if (!bills || Object.keys(bills).length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      className={
+        compact
+          ? "mt-4 border-t pt-4"
+          : "mt-5 rounded-lg border bg-gray-50 p-4"
+      }
+    >
+      <h5
+        className={
+          compact
+            ? "mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500"
+            : "mb-3 text-sm font-semibold text-gray-900"
+        }
+      >
+        Bills & Utilities
+      </h5>
+
+      <div
+        className={
+          compact
+            ? "flex flex-wrap gap-2"
+            : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        }
+      >
+        {Object.entries(bills).map(([billKey, billValue]) => {
+          const billName = getBillDisplayName(
+            billKey,
+            billValue,
+          );
+
+          const responsibility = getBillResponsibility(
+            billValue,
+          );
+
+          const billingType = getBillingType(billValue);
+
+          const amount = getBillAmount(billValue);
+
+          const formattedResponsibility =
+            formatResponsibility(responsibility);
+
+          const formattedBillingType =
+            formatBillingType(billingType || undefined);
+
+          const formattedAmount = formatBillAmount(
+            amount,
+            billingType,
+          );
+
+          if (compact) {
+            return (
+              <span
+                key={billKey}
+                className="rounded-md border bg-gray-50 px-3 py-1.5 text-xs text-gray-700"
+              >
+                <span className="font-medium">
+                  {billName}
+                </span>
+
+                {" : "}
+
+                <span>
+                  {formattedResponsibility}
+                </span>
+
+                {formattedAmount && (
+                  <>
+                    {" · "}
+                    {formattedAmount}
+                  </>
+                )}
+              </span>
+            );
+          }
+
+          return (
+            <div
+              key={billKey}
+              className="rounded-md border bg-white p-3"
+            >
+              <p className="text-sm font-medium text-gray-900">
+                {billName}
+              </p>
+
+              <p className="mt-1 text-sm font-medium text-gray-700">
+                {formattedResponsibility}
+              </p>
+
+              {formattedBillingType && (
+                <p className="mt-1 text-xs text-gray-500">
+                  Billing: {formattedBillingType}
+                </p>
+              )}
+
+              {formattedAmount && (
+                <p className="mt-1 text-xs font-medium text-gray-700">
+                  Amount: {formattedAmount}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
    PAGE
    ========================================================= */
 
 export default function TenantLeasePage() {
-  const [profile, setProfile] = useState<TenantProfile | null>(null);
-  const [lease, setLease] = useState<LeaseResponse | null>(null);
-  const [linkRequests, setLinkRequests] = useState<LinkRequest[]>([]);
+  const [profile, setProfile] =
+    useState<TenantProfile | null>(null);
+
+  const [lease, setLease] =
+    useState<LeaseResponse | null>(null);
+
+  const [linkRequests, setLinkRequests] =
+    useState<LinkRequest[]>([]);
 
   const [loading, setLoading] = useState(true);
-  const [generatingId, setGeneratingId] = useState(false);
+
+  const [generatingId, setGeneratingId] =
+    useState(false);
+
   const [copied, setCopied] = useState(false);
-  const [actionRequestId, setActionRequestId] = useState<string | null>(
-    null,
-  );
+
+  const [actionRequestId, setActionRequestId] =
+    useState<string | null>(null);
 
   const [error, setError] = useState("");
 
@@ -199,12 +484,17 @@ export default function TenantLeasePage() {
     setError("");
 
     try {
-      const [leaseResult, profileResult, requestsResult] =
-        await Promise.allSettled([
-          api<LeaseResponse | null>("/tenants/lease"),
-          api<ProfileResponse>("/tenants/profile"),
-          api<LinkRequest[]>("/tenants/link-requests"),
-        ]);
+      const [
+        leaseResult,
+        profileResult,
+        requestsResult,
+      ] = await Promise.allSettled([
+        api<LeaseResponse | null>("/tenants/lease"),
+        api<ProfileResponse>("/tenants/profile"),
+        api<LinkRequest[]>(
+          "/tenants/link-requests",
+        ),
+      ]);
 
       /* =====================================================
          PROFILE
@@ -225,23 +515,6 @@ export default function TenantLeasePage() {
 
       /* =====================================================
          LEASE
-
-         Actual API shape:
-
-         {
-           tenant: {
-             monthlyRent,
-             securityDepositPaid,
-             moveInDate,
-             leaseEndDate,
-             roomNumber,
-             utilities
-           },
-           property: {...},
-           unit: {...},
-           bills: {...},
-           lease: {...}
-         }
          ===================================================== */
 
       if (leaseResult.status === "fulfilled") {
@@ -287,8 +560,14 @@ export default function TenantLeasePage() {
         setLinkRequests([]);
       }
     } catch (err) {
-      console.error("Failed to load tenant lease page:", err);
-      setError("Failed to load your tenancy information.");
+      console.error(
+        "Failed to load tenant lease page:",
+        err,
+      );
+
+      setError(
+        "Failed to load your tenancy information.",
+      );
     } finally {
       setLoading(false);
     }
@@ -307,12 +586,13 @@ export default function TenantLeasePage() {
     setError("");
 
     try {
-      const data = await api<GenerateTenantIdResponse>(
-        "/tenants/generate-id",
-        {
-          method: "POST",
-        },
-      );
+      const data =
+        await api<GenerateTenantIdResponse>(
+          "/tenants/generate-id",
+          {
+            method: "POST",
+          },
+        );
 
       if (data?.tenantId) {
         setProfile((previous) => ({
@@ -321,10 +601,14 @@ export default function TenantLeasePage() {
         }));
       }
     } catch (err: any) {
-      console.error("Failed to generate tenant ID:", err);
+      console.error(
+        "Failed to generate tenant ID:",
+        err,
+      );
 
       setError(
-        err?.message || "Failed to generate your Tenant ID.",
+        err?.message ||
+          "Failed to generate your Tenant ID.",
       );
     } finally {
       setGeneratingId(false);
@@ -341,7 +625,9 @@ export default function TenantLeasePage() {
     }
 
     try {
-      await navigator.clipboard.writeText(profile.tenantId);
+      await navigator.clipboard.writeText(
+        profile.tenantId,
+      );
 
       setCopied(true);
 
@@ -349,7 +635,10 @@ export default function TenantLeasePage() {
         setCopied(false);
       }, 2000);
     } catch (err) {
-      console.error("Failed to copy Tenant ID:", err);
+      console.error(
+        "Failed to copy Tenant ID:",
+        err,
+      );
     }
   }
 
@@ -381,7 +670,10 @@ export default function TenantLeasePage() {
        */
       await loadPage();
     } catch (err: any) {
-      console.error("Failed to accept link request:", err);
+      console.error(
+        "Failed to accept link request:",
+        err,
+      );
 
       setError(
         err?.message ||
@@ -410,7 +702,10 @@ export default function TenantLeasePage() {
 
       await loadPage();
     } catch (err: any) {
-      console.error("Failed to reject link request:", err);
+      console.error(
+        "Failed to reject link request:",
+        err,
+      );
 
       setError(
         err?.message ||
@@ -453,7 +748,8 @@ export default function TenantLeasePage() {
      ACTIVE LEASE DATA
      ========================================================= */
 
-  const monthlyRent = lease?.tenant?.monthlyRent;
+  const monthlyRent =
+    lease?.tenant?.monthlyRent;
 
   const securityDeposit =
     lease?.tenant?.securityDepositPaid;
@@ -470,7 +766,6 @@ export default function TenantLeasePage() {
 
   const bills =
     lease?.bills ||
-    lease?.tenant?.utilities ||
     {};
 
   const leasePdfUrl =
@@ -513,10 +808,6 @@ export default function TenantLeasePage() {
 
       {/* =====================================================
           TENANT ID
-
-          IMPORTANT:
-          This is intentionally ALWAYS visible,
-          even after the tenant is linked.
           ===================================================== */}
 
       <section className="rounded-xl border bg-white p-6 shadow-sm">
@@ -531,8 +822,8 @@ export default function TenantLeasePage() {
             </h2>
 
             <p className="mt-1 text-sm text-gray-600">
-              Give this ID to your property owner so they
-              can send you a tenancy request.
+              Give this ID to your property owner so
+              they can send you a tenancy request.
             </p>
           </div>
         </div>
@@ -568,15 +859,15 @@ export default function TenantLeasePage() {
               </div>
 
               <p className="mt-3 text-xs text-gray-500">
-                Give this ID to your property owner to start
-                the tenancy process.
+                Give this ID to your property owner to
+                start the tenancy process.
               </p>
             </div>
           ) : (
             <div className="rounded-lg border border-dashed bg-gray-50 p-6 text-center">
               <p className="text-sm text-gray-600">
-                Complete your profile before generating your
-                unique Tenant ID.
+                Complete your profile before generating
+                your unique Tenant ID.
               </p>
 
               <button
@@ -812,42 +1103,18 @@ export default function TenantLeasePage() {
                       </p>
 
                       <p className="mt-1 font-semibold text-gray-900">
-                        {formatDate(request.createdAt)}
+                        {formatDate(
+                          request.createdAt,
+                        )}
                       </p>
                     </div>
                   </div>
 
                   {/* BILLS */}
 
-                  {request.bills &&
-                    Object.keys(request.bills).length > 0 && (
-                      <div className="mt-5 rounded-lg border bg-gray-50 p-4">
-                        <h5 className="mb-3 text-sm font-semibold text-gray-900">
-                          Bills & Utilities
-                        </h5>
-
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                          {Object.entries(
-                            request.bills,
-                          ).map(
-                            ([bill, responsibility]) => (
-                              <div
-                                key={bill}
-                                className="rounded-md border bg-white p-3"
-                              >
-                                <p className="text-xs text-gray-500">
-                                  {formatBillName(bill)}
-                                </p>
-
-                                <p className="mt-1 text-sm font-medium text-gray-900">
-                                  {responsibility}
-                                </p>
-                              </div>
-                            ),
-                          )}
-                        </div>
-                      </div>
-                    )}
+                  <BillsDisplay
+                    bills={request.bills}
+                  />
                 </div>
 
                 {/* ACTIONS */}
@@ -910,8 +1177,6 @@ export default function TenantLeasePage() {
           </p>
         </section>
       )}
-
-    
 
       {/* =====================================================
           ACTIVE LEASE
@@ -1039,30 +1304,7 @@ export default function TenantLeasePage() {
                   ================================================= */}
 
               {Object.keys(bills).length > 0 && (
-                <div className="mt-6 rounded-lg border bg-gray-50 p-5">
-                  <h3 className="mb-4 text-sm font-semibold text-gray-900">
-                    Bills & Utilities
-                  </h3>
-
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {Object.entries(bills).map(
-                      ([bill, responsibility]) => (
-                        <div
-                          key={bill}
-                          className="rounded-lg border bg-white p-4"
-                        >
-                          <p className="text-xs text-gray-500">
-                            {formatBillName(bill)}
-                          </p>
-
-                          <p className="mt-1 font-medium text-gray-900">
-                            {responsibility}
-                          </p>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                </div>
+                <BillsDisplay bills={bills} />
               )}
 
               {/* NO BILLS */}
@@ -1112,160 +1354,141 @@ export default function TenantLeasePage() {
             </section>
           )}
 
-            {/* =====================================================
-          REQUEST HISTORY
+          {/* =====================================================
+              REQUEST HISTORY
+              ===================================================== */}
 
-          IMPORTANT:
-          This is intentionally NOT hidden when a lease exists.
-          ===================================================== */}
+          {requestHistory.length > 0 && (
+            <section className="rounded-xl border bg-white p-6 shadow-sm">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Request History
+                  </h2>
 
-      {requestHistory.length > 0 && (
-        <section className="rounded-xl border bg-white p-6 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                Request History
-              </h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                Previous tenancy requests and their current status.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {requestHistory.map((request) => {
-              const statusClass =
-                request.status === "ACCEPTED"
-                  ? "bg-green-100 text-green-700"
-                  : request.status === "REJECTED"
-                    ? "bg-red-100 text-red-700"
-                    : request.status === "CANCELLED"
-                      ? "bg-gray-100 text-gray-700"
-                      : request.status === "EXPIRED"
-                        ? "bg-orange-100 text-orange-700"
-                        : "bg-gray-100 text-gray-700";
-
-              return (
-                <div
-                  key={request.id}
-                  className="rounded-lg border p-4"
-                >
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="font-medium text-gray-900">
-                        {request.property?.title ||
-                          request.property?.name ||
-                          "Property"}
-                      </p>
-
-                      <p className="mt-1 text-sm text-gray-500">
-                        Unit{" "}
-                        {request.unit?.roomNumber || "—"}{" "}
-                        · {formatMoney(request.rent)}
-                      </p>
-
-                      <p className="mt-1 text-xs text-gray-400">
-                        Request sent{" "}
-                        {formatDate(request.createdAt)}
-                      </p>
-                    </div>
-
-                    <span
-                      className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}
-                    >
-                      {request.status}
-                    </span>
-                  </div>
-
-                  {/* Show accepted request details */}
-
-                  {request.status === "ACCEPTED" && (
-                    <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-4">
-                      <div>
-                        <p className="text-xs text-gray-500">
-                          Lease Start
-                        </p>
-
-                        <p className="mt-1 text-sm font-medium text-gray-900">
-                          {formatDate(
-                            request.leaseStartDate,
-                          )}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-gray-500">
-                          Lease End
-                        </p>
-
-                        <p className="mt-1 text-sm font-medium text-gray-900">
-                          {formatDate(
-                            request.leaseEndDate,
-                          )}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-gray-500">
-                          Security Deposit
-                        </p>
-
-                        <p className="mt-1 text-sm font-medium text-gray-900">
-                          {formatMoney(
-                            request.securityDeposit,
-                          )}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-gray-500">
-                          Owner
-                        </p>
-
-                        <p className="mt-1 text-sm font-medium text-gray-900">
-                          {request.owner?.name ||
-                            "Property Owner"}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Accepted request bills */}
-
-                  {request.status === "ACCEPTED" &&
-                    request.bills &&
-                    Object.keys(request.bills).length > 0 && (
-                      <div className="mt-4 border-t pt-4">
-                        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                          Bills & Utilities
-                        </p>
-
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(
-                            request.bills,
-                          ).map(
-                            ([bill, responsibility]) => (
-                              <span
-                                key={bill}
-                                className="rounded-md border bg-gray-50 px-3 py-1.5 text-xs text-gray-700"
-                              >
-                                <span className="font-medium">
-                                  {formatBillName(bill)}
-                                </span>
-                                : {responsibility}
-                              </span>
-                            ),
-                          )}
-                        </div>
-                      </div>
-                    )}
+                  <p className="mt-1 text-sm text-gray-500">
+                    Previous tenancy requests and their current
+                    status.
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+              </div>
+
+              <div className="space-y-3">
+                {requestHistory.map((request) => {
+                  const statusClass =
+                    request.status === "ACCEPTED"
+                      ? "bg-green-100 text-green-700"
+                      : request.status === "REJECTED"
+                        ? "bg-red-100 text-red-700"
+                        : request.status === "CANCELLED"
+                          ? "bg-gray-100 text-gray-700"
+                          : request.status === "EXPIRED"
+                            ? "bg-orange-100 text-orange-700"
+                            : "bg-gray-100 text-gray-700";
+
+                  return (
+                    <div
+                      key={request.id}
+                      className="rounded-lg border p-4"
+                    >
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="font-medium text-gray-900">
+                            {request.property?.title ||
+                              request.property?.name ||
+                              "Property"}
+                          </p>
+
+                          <p className="mt-1 text-sm text-gray-500">
+                            Unit{" "}
+                            {request.unit?.roomNumber || "—"}{" "}
+                            · {formatMoney(request.rent)}
+                          </p>
+
+                          <p className="mt-1 text-xs text-gray-400">
+                            Request sent{" "}
+                            {formatDate(
+                              request.createdAt,
+                            )}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}
+                        >
+                          {request.status}
+                        </span>
+                      </div>
+
+                      {/* Show accepted request details */}
+
+                      {request.status === "ACCEPTED" && (
+                        <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                          <div>
+                            <p className="text-xs text-gray-500">
+                              Lease Start
+                            </p>
+
+                            <p className="mt-1 text-sm font-medium text-gray-900">
+                              {formatDate(
+                                request.leaseStartDate,
+                              )}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="text-xs text-gray-500">
+                              Lease End
+                            </p>
+
+                            <p className="mt-1 text-sm font-medium text-gray-900">
+                              {formatDate(
+                                request.leaseEndDate,
+                              )}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="text-xs text-gray-500">
+                              Security Deposit
+                            </p>
+
+                            <p className="mt-1 text-sm font-medium text-gray-900">
+                              {formatMoney(
+                                request.securityDeposit,
+                              )}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="text-xs text-gray-500">
+                              Owner
+                            </p>
+
+                            <p className="mt-1 text-sm font-medium text-gray-900">
+                              {request.owner?.name ||
+                                "Property Owner"}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Accepted request bills */}
+
+                      {request.status === "ACCEPTED" &&
+                        request.bills &&
+                        Object.keys(request.bills).length > 0 && (
+                          <BillsDisplay
+                            bills={request.bills}
+                            compact
+                          />
+                        )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

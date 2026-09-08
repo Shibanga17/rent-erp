@@ -115,13 +115,6 @@ export class TenantController {
   // ============================================================
   // TENANT LINK REQUESTS
   // ============================================================
-  //
-  // These are tenancy requests sent by owners.
-  //
-  // GET /tenants/link-requests
-  //
-  // Returns all requests belonging to the logged-in tenant.
-  // ============================================================
 
   @UseGuards(JwtAuthGuard)
   @Get('link-requests')
@@ -202,16 +195,25 @@ export class TenantController {
     );
   }
 
+  // ============================================================
+  // CREATE LINK REQUEST
+  // ============================================================
 
   @UseGuards(JwtAuthGuard)
-@Post('link-requests')
-async createLinkRequest(
-  @Req() req: Request & { user: { userId: string } },
-  @Body() dto: CreateLinkRequestDto,
-) {
-  return this.tenantService.createLinkRequest(
-    req.user.userId,
-    dto,
-  );
-}
+  @Post('link-requests')
+  async createLinkRequest(
+    @Req()
+    req: Request & {
+      user: {
+        userId: string;
+      };
+    },
+    @Body()
+    dto: CreateLinkRequestDto,
+  ) {
+    return this.tenantService.createLinkRequest(
+      req.user.userId,
+      dto,
+    );
+  }
 }
