@@ -63,7 +63,8 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `Lease-Agreement-${tenant.firstName}.pdf`); 
+      // Fixed the download name fallback
+      link.setAttribute('download', `Lease-Agreement-${tenant.user?.name?.replace(/\s+/g, '-') || 'Tenant'}.pdf`); 
       
       document.body.appendChild(link);
       link.click();
@@ -99,8 +100,17 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
     );
   }
 
-  const fullName = `${tenant.firstName} ${tenant.lastName}`;
-  const initials = `${tenant.firstName?.[0] || ''}${tenant.lastName?.[0] || ''}`.toUpperCase();
+  // FIXED: Safely extract Name, Phone, and Email from the populated `user` object
+  const rawName = tenant.user?.name || tenant.name || (tenant.firstName ? `${tenant.firstName} ${tenant.lastName || ''}`.trim() : null);
+  const fullName = rawName || 'Unknown Tenant';
+  
+  const initials = fullName !== 'Unknown Tenant' 
+    ? fullName.split(' ').slice(0, 2).map((n: string) => n[0]).join('').toUpperCase() 
+    : 'U';
+
+  const displayPhone = tenant.phone || tenant.user?.phone || 'N/A';
+  const displayEmail = tenant.email || tenant.user?.email || 'N/A';
+
   const propertyName = tenant.propertyId?.title || 'Unknown Property';
 
   return (
@@ -146,10 +156,10 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
             </div>
 
             <div className="mt-8 pt-6 border-t border-slate-100 flex justify-center gap-6">
-              <a href={`tel:${tenant.phone}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
+              <a href={`tel:${displayPhone}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
                 <Phone size={20} />
               </a>
-              <a href={`mailto:${tenant.email}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
+              <a href={`mailto:${displayEmail}`} className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-[#5b52f6] hover:text-white hover:border-[#5b52f6] transition">
                 <Mail size={20} />
               </a>
             </div>
@@ -188,7 +198,7 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
               <div>
                 <p className="text-xs text-slate-500 font-semibold uppercase">Lease Timeline</p>
                 <p className="text-sm font-medium text-slate-700">
-                  {new Date(tenant.moveInDate).toLocaleDateString()} - {new Date(tenant.leaseEndDate).toLocaleDateString()}
+                  {tenant.moveInDate ? new Date(tenant.moveInDate).toLocaleDateString() : 'N/A'} - {tenant.leaseEndDate ? new Date(tenant.leaseEndDate).toLocaleDateString() : 'N/A'}
                 </p>
               </div>
             </div>
@@ -208,11 +218,11 @@ export default function TenantProfilePage({ params }: { params: Promise<{ id: st
               <div className="grid grid-cols-2 md:grid-cols-3 gap-y-6 gap-x-4">
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Phone</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{tenant.phone}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1">{displayPhone}</p>
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Email</p>
-                  <p className="text-sm font-medium text-slate-900 mt-1 truncate pr-2">{tenant.email}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-1 truncate pr-2" title={displayEmail}>{displayEmail}</p>
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 font-semibold">Nationality</p>

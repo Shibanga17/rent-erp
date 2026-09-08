@@ -32,25 +32,36 @@ export class OwnerTenantService {
     return this.tenantModel
       .find({ ownerId: new Types.ObjectId(ownerId) })
       .populate('propertyId', 'title city')
+      // FIXED: Added this line to grab the user's actual name and contact info!
+      .populate('user', 'name email phone') 
       .sort({ createdAt: -1 })
       .exec();
   }
 
   async generateLeasePdf(tenantId: string): Promise<any> {
-    const tenant = await this.tenantModel.findById(tenantId).populate('propertyId').exec();
+    // Also added .populate('user') here so the PDF can print the real name!
+    const tenant = await this.tenantModel.findById(tenantId)
+      .populate('propertyId')
+      .populate('user')
+      .exec();
     
     if (!tenant) {
       throw new Error('Tenant not found');
     }
+
+    // Safely fallback to user.name if firstName doesn't exist
+    const tenantName = (tenant as any).user?.name || `${tenant.firstName || ''} ${tenant.lastName || ''}`.trim() || 'Unknown Tenant';
+    const tenantEmail = (tenant as any).user?.email || tenant.email || 'N/A';
+    const tenantPhone = (tenant as any).user?.phone || tenant.phone || 'N/A';
 
     const doc = new PDFDocument({ margin: 50 });
 
     doc.fontSize(22).text('OFFICIAL LEASE AGREEMENT', { align: 'center' });
     doc.moveDown();
     
-    doc.fontSize(12).text(`Tenant Name: ${tenant.firstName} ${tenant.lastName}`);
-    doc.text(`Email: ${tenant.email}`);
-    doc.text(`Phone: ${tenant.phone}`);
+    doc.fontSize(12).text(`Tenant Name: ${tenantName}`);
+    doc.text(`Email: ${tenantEmail}`);
+    doc.text(`Phone: ${tenantPhone}`);
     doc.text(`Room Number: ${tenant.roomNumber || 'N/A'}`);
     doc.text(`Monthly Rent: ₹${tenant.monthlyRent}`);
     doc.text(`Security Deposit Paid: ₹${tenant.securityDepositPaid}`);
@@ -70,6 +81,7 @@ export class OwnerTenantService {
   const tenant = await this.tenantModel
     .findOne({ linkingCode: code })
     .populate('propertyId')
+    .populate('user') // Added here as well for safety
     .exec();
 
   if (!tenant) {

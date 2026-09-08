@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-// 1. Swapped 'Key' for 'Copy' and 'Check' icons
 import { Users, Search, Filter, ArrowLeft, Loader2, Building, Copy, Check } from 'lucide-react';
 import PropertySelector from '@/components/property/PropertySelector';
 
@@ -12,7 +11,6 @@ export default function TenantsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState("");
   
-  // 2. Added state to track which linking code was just copied
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,18 +36,24 @@ export default function TenantsPage() {
           console.error("Tenant fetch failed:", tenantsRes.status);
         }
 
-        const formattedTenants = tenantsData.map((t: any) => ({
-          id: t._id,
-          name: `${t.firstName} ${t.lastName}`,
-          occupation: 'Tenant',
-          phone: t.phone,
-          email: t.email,
-          propertyId: t.propertyId?._id || t.propertyId,
-          propertyName: t.propertyId?.title || 'Unknown Property',
-          unit: t.roomNumber,
-          linkingCode: t.linkingCode || 'N/A',
-          status: t.status || 'Active'
-        }));
+        const formattedTenants = tenantsData.map((t: any) => {
+          // FIXED: Safely pull the name from the user object, or use a fallback
+          const rawName = t.user?.name || t.name || (t.firstName ? `${t.firstName} ${t.lastName || ''}`.trim() : null);
+          
+          return {
+            id: t._id,
+            name: rawName || 'Unknown Tenant',
+            occupation: 'Tenant',
+            phone: t.phone || t.user?.phone || 'No phone',
+            email: t.email || t.user?.email || 'No email',
+            propertyId: t.propertyId?._id || t.propertyId,
+            propertyName: t.propertyId?.title || 'Unknown Property',
+            unit: t.roomNumber || 'N/A',
+            linkingCode: t.linkingCode || 'N/A',
+            status: t.status || 'Active'
+          };
+        });
+        
         setAllTenants(formattedTenants);
 
         const formattedProps = propsData.map((p: any) => ({
@@ -79,12 +83,10 @@ export default function TenantsPage() {
     fetchData();
   }, []);
 
-  // 3. Added the copy handler function
   const handleCopyCode = (code: string, tenantId: string) => {
     navigator.clipboard.writeText(code);
     setCopiedId(tenantId);
     
-    // Reset the icon back to 'copy' after 2 seconds
     setTimeout(() => {
       setCopiedId(null);
     }, 2000);
@@ -109,7 +111,7 @@ export default function TenantsPage() {
       
       {apiError && (
         <div className="bg-red-50 border border-red-200 text-red-600 px-6 py-4 rounded-xl font-medium">
-          {apiError} Check your backend terminal to see if it crashed!
+          {apiError} (If you see a 401 error, try logging out and logging back in!)
         </div>
       )}
 
@@ -199,7 +201,10 @@ export default function TenantsPage() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-indigo-50 text-[#5b52f6] flex items-center justify-center font-bold text-sm">
-                              {tenant.name.split(' ').map((n: string) => n[0]).join('')}
+                              {/* FIXED: Safe avatar generation */}
+                              {tenant.name !== 'Unknown Tenant' 
+                                ? tenant.name.split(' ').slice(0, 2).map((n: string) => n[0]).join('').toUpperCase() 
+                                : 'U'}
                             </div>
                             <div>
                               <p className="font-bold text-slate-900">{tenant.name}</p>
@@ -216,7 +221,6 @@ export default function TenantsPage() {
                           <p className="text-xs text-slate-500 mt-0.5">Unit: {tenant.unit}</p>
                         </td>
                         
-                        {/* 4. Updated Linking Code cell with interactive Copy button */}
                         <td className="px-6 py-4">
                           {tenant.linkingCode !== 'N/A' ? (
                             <div className="flex items-center gap-2">
