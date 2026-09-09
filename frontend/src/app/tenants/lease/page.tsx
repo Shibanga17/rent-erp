@@ -1099,8 +1099,9 @@ export default function TenantLeasePage() {
                   </p>
                 </div>
 
-                <a
-                  href={leasePdfUrl}
+               <a
+                  // FIXED: Added the backend API URL environment variable here!
+                  href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${leasePdfUrl}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
