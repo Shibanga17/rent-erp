@@ -43,7 +43,6 @@ import {
   LeaseStatus,
 } from '../lease/schemas/lease.schema';
 
-
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { CreateLinkRequestDto } from './dto/create-link-request.dto';
 
@@ -137,35 +136,45 @@ export class TenantService {
   ): string[] {
     const missing: string[] = [];
 
-    if (!this.hasValue(user.name))
+    if (!this.hasValue(user.name)) {
       missing.push('Name');
+    }
 
-    if (!this.hasValue(user.email))
+    if (!this.hasValue(user.email)) {
       missing.push('Email');
+    }
 
-    if (!this.hasValue(user.phone))
+    if (!this.hasValue(user.phone)) {
       missing.push('Phone number');
+    }
 
-    if (!tenant.dob)
+    if (!tenant.dob) {
       missing.push('Date of birth');
+    }
 
-    if (!tenant.gender)
+    if (!tenant.gender) {
       missing.push('Gender');
+    }
 
-    if (!tenant.occupationType)
+    if (!tenant.occupationType) {
       missing.push('Occupation');
+    }
 
-    if (!this.hasValue(tenant.address))
+    if (!this.hasValue(tenant.address)) {
       missing.push('Address');
+    }
 
-    if (!this.hasValue(tenant.city))
+    if (!this.hasValue(tenant.city)) {
       missing.push('City');
+    }
 
-    if (!this.hasValue(tenant.state))
+    if (!this.hasValue(tenant.state)) {
       missing.push('State');
+    }
 
-    if (!this.hasValue(tenant.pincode))
+    if (!this.hasValue(tenant.pincode)) {
       missing.push('PIN code');
+    }
 
     if (
       !this.hasValue(
@@ -263,17 +272,20 @@ export class TenantService {
   // CHECK LINKED STATE
   // ============================================================
 
-  private isTenantLinked(
+  private async isTenantLinked(
     tenant: TenantDocument | null,
-  ): boolean {
+  ): Promise<boolean> {
     if (!tenant) {
       return false;
     }
 
-    return (
-      !!tenant.ownerId &&
-      !!tenant.propertyId
-    );
+    const activeLease =
+      await this.leaseModel.findOne({
+        tenant: tenant._id,
+        status: LeaseStatus.ACTIVE,
+      });
+
+    return !!activeLease;
   }
 
   // ============================================================
@@ -303,10 +315,16 @@ export class TenantService {
     const tenant =
       await this.resolveTenant(userId);
 
+    // ----------------------------------------------------------
+    // NO TENANT PROFILE
+    // ----------------------------------------------------------
+
     if (!tenant) {
       const recommendedProperties =
         await this.propertyModel
-          .find({ status: 'Available' })
+          .find({
+            status: 'Available',
+          })
           .limit(6);
 
       return {
@@ -326,17 +344,28 @@ export class TenantService {
         tenant: null,
         lease: null,
         property: null,
+
         recommendedProperties,
       };
     }
 
+    // ----------------------------------------------------------
+    // DETERMINE CURRENT LINKED STATE
+    // ----------------------------------------------------------
+
     const linked =
-      this.isTenantLinked(tenant);
+      await this.isTenantLinked(tenant);
+
+    // ----------------------------------------------------------
+    // TERMINATED / UNLINKED TENANT
+    // ----------------------------------------------------------
 
     if (!linked) {
       const recommendedProperties =
         await this.propertyModel
-          .find({ status: 'Available' })
+          .find({
+            status: 'Available',
+          })
           .limit(6);
 
       return {
@@ -353,28 +382,160 @@ export class TenantService {
             user.profileCompleted,
         },
 
-        tenant,
+        tenant: {
+          _id: tenant._id,
+          user: tenant.user,
+          tenantId: tenant.tenantId,
+
+          firstName:
+            tenant.firstName,
+
+          lastName:
+            tenant.lastName,
+
+          email:
+            tenant.email,
+
+          phone:
+            tenant.phone,
+
+          governmentId:
+            tenant.governmentId,
+
+          status:
+            tenant.status,
+
+          dob:
+            tenant.dob,
+
+          gender:
+            tenant.gender,
+
+          bloodGroup:
+            tenant.bloodGroup,
+
+          nationality:
+            tenant.nationality,
+
+          occupationType:
+            tenant.occupationType,
+
+          occupationDetail:
+            tenant.occupationDetail,
+
+          companyCollegeName:
+            tenant.companyCollegeName,
+
+          companyCollegeAddress:
+            tenant.companyCollegeAddress,
+
+          emergencyContactName:
+            tenant.emergencyContactName,
+
+          emergencyRelationship:
+            tenant.emergencyRelationship,
+
+          emergencyContactPhone:
+            tenant.emergencyContactPhone,
+
+          address:
+            tenant.address,
+
+          city:
+            tenant.city,
+
+          state:
+            tenant.state,
+
+          pincode:
+            tenant.pincode,
+        },
+
         lease: null,
         property: null,
+
         recommendedProperties,
       };
     }
+
+    // ----------------------------------------------------------
+    // CURRENT ACTIVE LEASE
+    // ----------------------------------------------------------
 
     const lease =
       await this.leaseModel
         .findOne({
           tenant: tenant._id,
+          status: LeaseStatus.ACTIVE,
         })
         .populate('property')
         .exec();
 
+    // ----------------------------------------------------------
+    // SAFETY CHECK
+    // ----------------------------------------------------------
+
+    if (!lease) {
+      const recommendedProperties =
+        await this.propertyModel
+          .find({
+            status: 'Available',
+          })
+          .limit(6);
+
+      return {
+        linked: false,
+
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          profilePicture:
+            user.profilePicture,
+          profileCompleted:
+            user.profileCompleted,
+        },
+
+        tenant: {
+          _id: tenant._id,
+          user: tenant.user,
+          tenantId: tenant.tenantId,
+
+          firstName:
+            tenant.firstName,
+
+          lastName:
+            tenant.lastName,
+
+          email:
+            tenant.email,
+
+          phone:
+            tenant.phone,
+
+          governmentId:
+            tenant.governmentId,
+
+          status:
+            tenant.status,
+        },
+
+        lease: null,
+        property: null,
+
+        recommendedProperties,
+      };
+    }
+
     const property =
-      lease?.property ??
-      null;
+      lease.property ?? null;
 
     const recommendedProperties =
       await this.propertyModel
-        .find({ status: 'Available' })
+        .find({
+          status: 'Available',
+        })
         .limit(6);
 
     return {
@@ -392,8 +553,11 @@ export class TenantService {
       },
 
       tenant,
+
       lease,
+
       property,
+
       recommendedProperties,
     };
   }
@@ -418,22 +582,41 @@ export class TenantService {
     if (!tenant) {
       return {
         linked: false,
+
         user,
 
         tenant: {
-          occupationType: undefined,
-          occupationDetail: '',
-          companyCollegeName: '',
-          companyCollegeAddress: '',
-          emergencyContactName: '',
-          emergencyRelationship: '',
-          emergencyContactPhone: '',
+          occupationType:
+            undefined,
+
+          occupationDetail:
+            '',
+
+          companyCollegeName:
+            '',
+
+          companyCollegeAddress:
+            '',
+
+          emergencyContactName:
+            '',
+
+          emergencyRelationship:
+            '',
+
+          emergencyContactPhone:
+            '',
+
           address: '',
           city: '',
           state: '',
           pincode: '',
-          nationality: 'Indian',
+
+          nationality:
+            'Indian',
+
           aadhaar: '',
+
           dob: undefined,
           gender: undefined,
           bloodGroup: undefined,
@@ -443,7 +626,8 @@ export class TenantService {
 
     return {
       linked:
-        this.isTenantLinked(tenant),
+        await this.isTenantLinked(tenant),
+
       user,
       tenant,
     };
@@ -474,7 +658,7 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Tenant must have generated a Tenant UUID
+    // TENANT MUST HAVE GENERATED TENANT ID
     // ----------------------------------------------------------
 
     if (!tenant.tenantId) {
@@ -484,11 +668,11 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Tenant cannot already be linked
+    // TENANT CANNOT ALREADY BE LINKED
     // ----------------------------------------------------------
 
     if (
-      this.isTenantLinked(tenant)
+      await this.isTenantLinked(tenant)
     ) {
       throw new ConflictException(
         'This tenant is already linked to an active tenancy.',
@@ -496,7 +680,7 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Validate property
+    // VALIDATE PROPERTY
     // ----------------------------------------------------------
 
     if (
@@ -521,7 +705,7 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Make sure this property belongs to owner
+    // MAKE SURE PROPERTY BELONGS TO OWNER
     // ----------------------------------------------------------
 
     const propertyOwnerId =
@@ -539,7 +723,7 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Check for an existing pending request
+    // CHECK EXISTING PENDING REQUEST
     // ----------------------------------------------------------
 
     const existingRequest =
@@ -556,7 +740,7 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Create request
+    // CREATE REQUEST
     // ----------------------------------------------------------
 
     const request =
@@ -598,11 +782,14 @@ export class TenantService {
     await request.populate([
       {
         path: 'owner',
-        select: 'name email phone',
+        select:
+          'name email phone',
       },
+
       {
         path: 'property',
       },
+
       {
         path: 'tenant',
       },
@@ -639,7 +826,8 @@ export class TenantService {
         })
         .populate({
           path: 'owner',
-          select: 'name email phone',
+          select:
+            'name email phone',
         })
         .populate('property')
         .sort({
@@ -651,7 +839,8 @@ export class TenantService {
       (request: any) => ({
         id: request._id,
 
-        owner: request.owner,
+        owner:
+          request.owner,
 
         property:
           request.property,
@@ -661,7 +850,8 @@ export class TenantService {
             request.roomNumber,
         },
 
-        rent: request.rent,
+        rent:
+          request.rent,
 
         securityDeposit:
           request.securityDeposit,
@@ -722,7 +912,7 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Security: request must belong to current tenant
+    // SECURITY
     // ----------------------------------------------------------
 
     if (
@@ -735,7 +925,7 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Must still be pending
+    // MUST STILL BE PENDING
     // ----------------------------------------------------------
 
     if (
@@ -748,58 +938,95 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // Tenant cannot already be linked
+    // TENANT CANNOT ALREADY HAVE ACTIVE LEASE
     // ----------------------------------------------------------
 
-    if (
-      this.isTenantLinked(tenant)
-    ) {
+    const existingActiveLease =
+      await this.leaseModel.findOne({
+        tenant: tenant._id,
+        status:
+          LeaseStatus.ACTIVE,
+      });
+
+    if (existingActiveLease) {
       throw new ConflictException(
         'You already have an active tenancy.',
       );
     }
 
     // ----------------------------------------------------------
-    // Create actual Lease
+    // CREATE NEW LEASE
+    // ----------------------------------------------------------
+    //
+    // IMPORTANT:
+    //
+    // We create a NEW Lease document every time.
+    //
+    // Previous TERMINATED / ENDED leases remain in the
+    // database as historical records.
+    //
+    // This requires the `tenant` field in LeaseSchema to
+    // NOT have `unique: true`.
     // ----------------------------------------------------------
 
-    const lease =
-      await this.leaseModel.create({
-        tenant: tenant._id,
+    let lease: LeaseDocument;
 
-        owner:
-          request.owner,
+    try {
+      lease =
+        await this.leaseModel.create({
+          tenant:
+            tenant._id,
 
-        property:
-          request.property,
+          owner:
+            request.owner,
 
-        roomNumber:
-          request.roomNumber,
+          property:
+            request.property,
 
-        rent:
-          request.rent,
+          roomNumber:
+            request.roomNumber,
 
-        securityDeposit:
-          request.securityDeposit,
+          rent:
+            request.rent,
 
-        leaseStartDate:
-          request.leaseStartDate,
+          securityDeposit:
+            request.securityDeposit,
 
-        leaseEndDate:
-          request.leaseEndDate,
+          leaseStartDate:
+            request.leaseStartDate,
 
-        bills:
-          request.bills ?? {},
+          leaseEndDate:
+            request.leaseEndDate,
 
-        status:
-          LeaseStatus.ACTIVE,
+          bills:
+            request.bills ?? {},
 
-        linkRequestId:
-          request._id,
-      });
+          status:
+            LeaseStatus.ACTIVE,
+
+          linkRequestId:
+            request._id,
+        });
+    } catch (error: any) {
+      // --------------------------------------------------------
+      // HANDLE OLD UNIQUE INDEX
+      // --------------------------------------------------------
+      //
+      // If MongoDB still has the old tenant_1 unique index,
+      // this will produce a duplicate-key error.
+      // --------------------------------------------------------
+
+      if (error?.code === 11000) {
+        throw new ConflictException(
+          'A previous lease record is still protected by a unique database index. Remove the old unique tenant index from the leases collection.',
+        );
+      }
+
+      throw error;
+    }
 
     // ----------------------------------------------------------
-    // Activate Tenant relationship
+    // UPDATE CURRENT TENANT RELATIONSHIP
     // ----------------------------------------------------------
 
     tenant.ownerId =
@@ -845,7 +1072,7 @@ export class TenantService {
     await tenant.save();
 
     // ----------------------------------------------------------
-    // Mark request accepted
+    // MARK REQUEST ACCEPTED
     // ----------------------------------------------------------
 
     request.status =
@@ -960,11 +1187,22 @@ export class TenantService {
       return null;
     }
 
+    // ----------------------------------------------------------
+    // ONLY ACTIVE TENANTS HAVE A CURRENT LEASE
+    // ----------------------------------------------------------
+
+    if (
+      tenant.status !== 'Active'
+    ) {
+      return null;
+    }
+
     const lease =
       await this.leaseModel
         .findOne({
           tenant: tenant._id,
-          status: LeaseStatus.ACTIVE,
+          status:
+            LeaseStatus.ACTIVE,
         })
         .populate('property')
         .exec();
@@ -978,9 +1216,14 @@ export class TenantService {
 
     return {
       tenant: {
-        _id: tenant._id,
-        user: tenant.user,
-        tenantId: tenant.tenantId,
+        _id:
+          tenant._id,
+
+        user:
+          tenant.user,
+
+        tenantId:
+          tenant.tenantId,
 
         firstName:
           tenant.firstName,
@@ -1046,7 +1289,8 @@ export class TenantService {
         lease.bills ?? {},
 
       lease: {
-        _id: lease._id,
+        _id:
+          lease._id,
 
         status:
           lease.status,
@@ -1108,107 +1352,132 @@ export class TenantService {
     // TENANT FIELDS
 
     if (
-      dto.aadhaar !== undefined
-    )
+      dto.aadhaar !==
+      undefined
+    ) {
       tenant.aadhaar =
         dto.aadhaar;
+    }
 
     if (
-      dto.dob !== undefined
-    )
+      dto.dob !==
+      undefined
+    ) {
       tenant.dob =
         new Date(dto.dob);
+    }
 
     if (
-      dto.gender !== undefined
-    )
+      dto.gender !==
+      undefined
+    ) {
       tenant.gender =
         dto.gender;
+    }
 
     if (
-      dto.bloodGroup !== undefined
-    )
+      dto.bloodGroup !==
+      undefined
+    ) {
       tenant.bloodGroup =
         dto.bloodGroup;
+    }
 
     if (
-      dto.nationality !== undefined
-    )
+      dto.nationality !==
+      undefined
+    ) {
       tenant.nationality =
         dto.nationality;
+    }
 
     if (
       dto.occupationType !==
       undefined
-    )
+    ) {
       tenant.occupationType =
         dto.occupationType;
+    }
 
     if (
       dto.occupationDetail !==
       undefined
-    )
+    ) {
       tenant.occupationDetail =
         dto.occupationDetail;
+    }
 
     if (
       dto.companyCollegeName !==
       undefined
-    )
+    ) {
       tenant.companyCollegeName =
         dto.companyCollegeName;
+    }
 
     if (
       dto.companyCollegeAddress !==
       undefined
-    )
+    ) {
       tenant.companyCollegeAddress =
         dto.companyCollegeAddress;
+    }
 
     if (
       dto.emergencyContactName !==
       undefined
-    )
+    ) {
       tenant.emergencyContactName =
         dto.emergencyContactName;
+    }
 
     if (
       dto.emergencyRelationship !==
       undefined
-    )
+    ) {
       tenant.emergencyRelationship =
         dto.emergencyRelationship;
+    }
 
     if (
       dto.emergencyContactPhone !==
       undefined
-    )
+    ) {
       tenant.emergencyContactPhone =
         dto.emergencyContactPhone;
+    }
 
     if (
-      dto.address !== undefined
-    )
+      dto.address !==
+      undefined
+    ) {
       tenant.address =
         dto.address;
+    }
 
     if (
-      dto.city !== undefined
-    )
+      dto.city !==
+      undefined
+    ) {
       tenant.city =
         dto.city;
+    }
 
     if (
-      dto.state !== undefined
-    )
+      dto.state !==
+      undefined
+    ) {
       tenant.state =
         dto.state;
+    }
 
     if (
-      dto.pincode !== undefined
-    )
+      dto.pincode !==
+      undefined
+    ) {
       tenant.pincode =
         dto.pincode;
+    }
 
     await user.save();
     await tenant.save();
@@ -1249,7 +1518,8 @@ export class TenantService {
       tenant.user;
 
     return {
-      _id: user._id,
+      _id:
+        user._id,
 
       name:
         user.name,
