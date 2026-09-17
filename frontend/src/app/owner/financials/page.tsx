@@ -178,7 +178,7 @@ export default function SimplifiedFinancialsPage() {
             </div>
 
             <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md">
-                2 Pending
+                3 Pending
             </span>
 
         </div>
