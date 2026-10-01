@@ -12,8 +12,11 @@ import {
 import { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
 import { TenantService } from './tenant.service';
+
 import { UpdateProfileDto } from './dto/update-profile.dto';
+
 import { CreateLinkRequestDto } from './dto/create-link-request.dto';
 
 @Controller('tenants')
@@ -61,25 +64,6 @@ export class TenantController {
   }
 
   // ============================================================
-  // GENERATE UNIQUE TENANT ID
-  // ============================================================
-
-  @UseGuards(JwtAuthGuard)
-  @Post('generate-id')
-  async generateTenantId(
-    @Req()
-    req: Request & {
-      user: {
-        userId: string;
-      };
-    },
-  ) {
-    return this.tenantService.generateTenantId(
-      req.user.userId,
-    );
-  }
-
-  // ============================================================
   // TENANT PROFILE
   // ============================================================
 
@@ -99,16 +83,16 @@ export class TenantController {
   }
 
   // ============================================================
-  // SEARCH TENANT ACCOUNT FOR ONBOARDING
+  // SEARCH TENANT ACCOUNT BY PHONE
   // ============================================================
 
   @UseGuards(JwtAuthGuard)
-  @Get('search/:tenantId')
+  @Get('search/:phone')
   async searchTenant(
-    @Param('tenantId') tenantId: string,
+    @Param('phone') phone: string,
   ) {
-    return this.tenantService.searchByTenantId(
-      tenantId,
+    return this.tenantService.searchByPhone(
+      phone,
     );
   }
 

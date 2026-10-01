@@ -50,27 +50,6 @@ export class Tenant {
   user?: Types.ObjectId;
 
   // ============================================================
-  // UNIQUE TENANT ID
-  // ============================================================
-  //
-  // This is the identifier that a tenant gives to an owner.
-  //
-  // It identifies the tenant account.
-  //
-  // It does NOT mean that the tenant is linked to an owner.
-  //
-  // Linking happens separately through the LinkRequest flow.
-  // ============================================================
-
-  @Prop({
-    type: String,
-    unique: true,
-    sparse: true,
-    index: true,
-  })
-  tenantId?: string;
-
-  // ============================================================
   // TENANT PERSONAL INFORMATION
   // ============================================================
 
@@ -221,20 +200,6 @@ export class Tenant {
     waterCharge?: number;
     parkingCharge?: number;
   };
-
-  // ============================================================
-  // OLD LINKING CODE
-  // ============================================================
-  //
-  // Kept temporarily for compatibility with the old flow.
-  //
-  // This can be removed after LinkRequest migration is complete.
-  // ============================================================
-
-  @Prop({
-    default: '',
-  })
-  linkingCode: string;
 }
 
 export const TenantSchema =

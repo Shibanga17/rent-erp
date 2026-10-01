@@ -7,7 +7,6 @@ import {
   Req,
   Param,
   Res,
-  Query,
 } from '@nestjs/common';
 
 import { CreateOwnerTenantDto } from './dto/create-owner-tenant.dto';
@@ -62,6 +61,8 @@ export class OwnerTenantController {
 
   /**
    * Lease PDF
+   *
+   * GET /owner-tenant/:id/lease
    */
   @Get(':id/lease')
   async downloadLease(
@@ -81,24 +82,19 @@ export class OwnerTenantController {
   }
 
   /**
-   * Get tenant using linking code
+   * Clear tenant information after lease termination.
+   *
+   * POST /owner-tenant/:id/clear
    */
-  @Get('link')
-  async getTenantByLinkingCode(
-    @Query('code') code: string,
-  ) {
-    return this.ownerTenantService.getTenantByLinkingCode(code);
-  }
-
   @UseGuards(JwtAuthGuard)
-@Post(':id/clear')
-async clearTenantInformation(
-  @Req() req: any,
-  @Param('id') tenantId: string,
-) {
-  return this.ownerTenantService.clearTenantInformation(
-    req.user.userId,
-    tenantId,
-  );
-}
+  @Post(':id/clear')
+  async clearTenantInformation(
+    @Req() req: any,
+    @Param('id') tenantId: string,
+  ) {
+    return this.ownerTenantService.clearTenantInformation(
+      req.user.userId,
+      tenantId,
+    );
+  }
 }

@@ -14,8 +14,6 @@ import {
   isValidObjectId,
 } from 'mongoose';
 
-import { randomUUID } from 'crypto';
-
 import {
   Property,
   PropertyDocument,
@@ -44,6 +42,7 @@ import {
 } from '../lease/schemas/lease.schema';
 
 import { UpdateProfileDto } from './dto/update-profile.dto';
+
 import { CreateLinkRequestDto } from './dto/create-link-request.dto';
 
 @Injectable()
@@ -108,164 +107,13 @@ export class TenantService {
   }
 
   // ============================================================
-  // CHECK VALUE
+  // NORMALIZE PHONE NUMBER
   // ============================================================
 
-  private hasValue(value: unknown): boolean {
-    if (
-      value === null ||
-      value === undefined
-    ) {
-      return false;
-    }
-
-    if (typeof value === 'string') {
-      return value.trim().length > 0;
-    }
-
-    return true;
-  }
-
-  // ============================================================
-  // TENANT ID PROFILE REQUIREMENTS
-  // ============================================================
-
-  private getMissingTenantIdFields(
-    user: UserDocument,
-    tenant: TenantDocument,
-  ): string[] {
-    const missing: string[] = [];
-
-    if (!this.hasValue(user.name)) {
-      missing.push('Name');
-    }
-
-    if (!this.hasValue(user.email)) {
-      missing.push('Email');
-    }
-
-    if (!this.hasValue(user.phone)) {
-      missing.push('Phone number');
-    }
-
-    if (!tenant.dob) {
-      missing.push('Date of birth');
-    }
-
-    if (!tenant.gender) {
-      missing.push('Gender');
-    }
-
-    if (!tenant.occupationType) {
-      missing.push('Occupation');
-    }
-
-    if (!this.hasValue(tenant.address)) {
-      missing.push('Address');
-    }
-
-    if (!this.hasValue(tenant.city)) {
-      missing.push('City');
-    }
-
-    if (!this.hasValue(tenant.state)) {
-      missing.push('State');
-    }
-
-    if (!this.hasValue(tenant.pincode)) {
-      missing.push('PIN code');
-    }
-
-    if (
-      !this.hasValue(
-        tenant.emergencyContactName,
-      )
-    ) {
-      missing.push(
-        'Emergency contact name',
-      );
-    }
-
-    if (
-      !this.hasValue(
-        tenant.emergencyContactPhone,
-      )
-    ) {
-      missing.push(
-        'Emergency contact phone',
-      );
-    }
-
-    return missing;
-  }
-
-  // ============================================================
-  // GENERATE UNIQUE TENANT ID
-  // ============================================================
-
-  async generateTenantId(userId: string) {
-    const user =
-      await this.userModel.findById(userId);
-
-    if (!user) {
-      throw new NotFoundException(
-        'User not found',
-      );
-    }
-
-    let tenant =
-      await this.resolveTenant(userId);
-
-    if (!tenant) {
-      tenant =
-        await this.tenantModel.create({
-          user: user._id,
-        });
-    }
-
-    if (tenant.tenantId) {
-      return {
-        success: true,
-        tenantId: tenant.tenantId,
-        existing: true,
-      };
-    }
-
-    const missingFields =
-      this.getMissingTenantIdFields(
-        user,
-        tenant,
-      );
-
-    if (missingFields.length > 0) {
-      throw new BadRequestException({
-        message:
-          'Please complete the required profile information before generating your Tenant ID.',
-        missingFields,
-      });
-    }
-
-    const tenantId = randomUUID();
-
-    tenant.tenantId = tenantId;
-
-    try {
-      await tenant.save();
-    } catch (error: any) {
-      if (error?.code === 11000) {
-        throw new ConflictException(
-          'Could not generate a unique Tenant ID. Please try again.',
-        );
-      }
-
-      throw error;
-    }
-
-    return {
-      success: true,
-      tenantId,
-      existing: false,
-    };
+  private normalizePhone(phone: string): string {
+    return phone
+      .replace(/\D/g, '')
+      .slice(-10);
   }
 
   // ============================================================
@@ -385,7 +233,6 @@ export class TenantService {
         tenant: {
           _id: tenant._id,
           user: tenant.user,
-          tenantId: tenant.tenantId,
 
           firstName:
             tenant.firstName,
@@ -500,7 +347,6 @@ export class TenantService {
         tenant: {
           _id: tenant._id,
           user: tenant.user,
-          tenantId: tenant.tenantId,
 
           firstName:
             tenant.firstName,
@@ -568,7 +414,9 @@ export class TenantService {
 
   async getProfile(userId: string) {
     const user =
-      await this.userModel.findById(userId);
+      await this.userModel.findById(
+        userId,
+      );
 
     if (!user) {
       throw new NotFoundException(
@@ -626,9 +474,12 @@ export class TenantService {
 
     return {
       linked:
-        await this.isTenantLinked(tenant),
+        await this.isTenantLinked(
+          tenant,
+        ),
 
       user,
+
       tenant,
     };
   }
@@ -658,21 +509,13 @@ export class TenantService {
     }
 
     // ----------------------------------------------------------
-    // TENANT MUST HAVE GENERATED TENANT ID
-    // ----------------------------------------------------------
-
-    if (!tenant.tenantId) {
-      throw new BadRequestException(
-        'This tenant has not generated a Tenant ID yet.',
-      );
-    }
-
-    // ----------------------------------------------------------
     // TENANT CANNOT ALREADY BE LINKED
     // ----------------------------------------------------------
 
     if (
-      await this.isTenantLinked(tenant)
+      await this.isTenantLinked(
+        tenant,
+      )
     ) {
       throw new ConflictException(
         'This tenant is already linked to an active tenancy.',
@@ -729,6 +572,7 @@ export class TenantService {
     const existingRequest =
       await this.linkRequestModel.findOne({
         tenant: tenant._id,
+
         status:
           LinkRequestStatus.PENDING,
       });
@@ -782,6 +626,7 @@ export class TenantService {
     await request.populate([
       {
         path: 'owner',
+
         select:
           'name email phone',
       },
@@ -813,7 +658,9 @@ export class TenantService {
     userId: string,
   ) {
     const tenant =
-      await this.resolveTenant(userId);
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       return [];
@@ -891,7 +738,9 @@ export class TenantService {
     }
 
     const tenant =
-      await this.resolveTenant(userId);
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       throw new NotFoundException(
@@ -944,6 +793,7 @@ export class TenantService {
     const existingActiveLease =
       await this.leaseModel.findOne({
         tenant: tenant._id,
+
         status:
           LeaseStatus.ACTIVE,
       });
@@ -956,17 +806,6 @@ export class TenantService {
 
     // ----------------------------------------------------------
     // CREATE NEW LEASE
-    // ----------------------------------------------------------
-    //
-    // IMPORTANT:
-    //
-    // We create a NEW Lease document every time.
-    //
-    // Previous TERMINATED / ENDED leases remain in the
-    // database as historical records.
-    //
-    // This requires the `tenant` field in LeaseSchema to
-    // NOT have `unique: true`.
     // ----------------------------------------------------------
 
     let lease: LeaseDocument;
@@ -1010,10 +849,6 @@ export class TenantService {
     } catch (error: any) {
       // --------------------------------------------------------
       // HANDLE OLD UNIQUE INDEX
-      // --------------------------------------------------------
-      //
-      // If MongoDB still has the old tenant_1 unique index,
-      // this will produce a duplicate-key error.
       // --------------------------------------------------------
 
       if (error?.code === 11000) {
@@ -1111,7 +946,9 @@ export class TenantService {
     }
 
     const tenant =
-      await this.resolveTenant(userId);
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       throw new NotFoundException(
@@ -1181,7 +1018,9 @@ export class TenantService {
     }
 
     const tenant =
-      await this.resolveTenant(userId);
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       return null;
@@ -1201,6 +1040,7 @@ export class TenantService {
       await this.leaseModel
         .findOne({
           tenant: tenant._id,
+
           status:
             LeaseStatus.ACTIVE,
         })
@@ -1221,9 +1061,6 @@ export class TenantService {
 
         user:
           tenant.user,
-
-        tenantId:
-          tenant.tenantId,
 
         firstName:
           tenant.firstName,
@@ -1254,9 +1091,6 @@ export class TenantService {
 
         securityDepositPaid:
           tenant.securityDepositPaid,
-
-        linkingCode:
-          tenant.linkingCode,
 
         ownerId:
           tenant.ownerId,
@@ -1322,7 +1156,9 @@ export class TenantService {
     }
 
     const tenant =
-      await this.resolveTenant(userId);
+      await this.resolveTenant(
+        userId,
+      );
 
     if (!tenant) {
       throw new NotFoundException(
@@ -1330,7 +1166,9 @@ export class TenantService {
       );
     }
 
+    // ----------------------------------------------------------
     // USER FIELDS
+    // ----------------------------------------------------------
 
     user.name =
       dto.name;
@@ -1339,7 +1177,9 @@ export class TenantService {
       dto.email;
 
     user.phone =
-      dto.phone;
+      this.normalizePhone(
+        dto.phone,
+      );
 
     if (
       dto.profilePicture !==
@@ -1349,7 +1189,9 @@ export class TenantService {
         dto.profilePicture;
     }
 
+    // ----------------------------------------------------------
     // TENANT FIELDS
+    // ----------------------------------------------------------
 
     if (
       dto.aadhaar !==
@@ -1488,34 +1330,62 @@ export class TenantService {
   }
 
   // ============================================================
-  // SEARCH TENANT BY UUID
+  // SEARCH TENANT BY PHONE
   // ============================================================
 
-  async searchByTenantId(
-    tenantId: string,
+  async searchByPhone(
+    phone: string,
   ) {
-    const tenant =
-      await this.tenantModel
-        .findOne({
-          tenantId,
-        })
-        .populate(
-          'user',
-          'name email phone',
-        )
-        .exec();
+    const normalizedPhone =
+      this.normalizePhone(
+        phone,
+      );
 
     if (
-      !tenant ||
-      !tenant.user
+      normalizedPhone.length !== 10
     ) {
-      throw new NotFoundException(
-        'No user found with that ID.',
+      throw new BadRequestException(
+        'Please enter a valid 10-digit phone number.',
       );
     }
 
-    const user: any =
-      tenant.user;
+    // ----------------------------------------------------------
+    // FIND USER BY PHONE
+    // ----------------------------------------------------------
+
+    const user =
+      await this.userModel
+        .findOne({
+          phone: normalizedPhone,
+        })
+        .exec();
+
+    if (!user) {
+      throw new NotFoundException(
+        'No user found with that phone number.',
+      );
+    }
+
+    // ----------------------------------------------------------
+    // FIND TENANT PROFILE
+    // ----------------------------------------------------------
+
+    const tenant =
+      await this.tenantModel
+        .findOne({
+          user: user._id,
+        })
+        .exec();
+
+    if (!tenant) {
+      throw new NotFoundException(
+        'No tenant profile found for this phone number.',
+      );
+    }
+
+    // ----------------------------------------------------------
+    // RETURN TENANT INFORMATION
+    // ----------------------------------------------------------
 
     return {
       _id:

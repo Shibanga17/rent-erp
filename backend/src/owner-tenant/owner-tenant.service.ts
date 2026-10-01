@@ -20,15 +20,6 @@ export class OwnerTenantService {
     private readonly tenantModel: Model<TenantDocument>,
   ) {}
 
-  private generateLinkingCode(): string {
-    const randomChars = Math.random()
-      .toString(36)
-      .substring(2, 6)
-      .toUpperCase();
-
-    return `RENT-${randomChars}`;
-  }
-
   // ============================================================
   // CREATE TENANT
   // ============================================================
@@ -37,16 +28,11 @@ export class OwnerTenantService {
     ownerId: string,
     tenantData: CreateOwnerTenantDto,
   ): Promise<Tenant> {
-    const newLinkingCode =
-      this.generateLinkingCode();
-
-    const createdTenant =
-      new this.tenantModel({
-        ...tenantData,
-        ownerId: new Types.ObjectId(ownerId),
-        status: 'Active',
-        linkingCode: newLinkingCode,
-      });
+    const createdTenant = new this.tenantModel({
+      ...tenantData,
+      ownerId: new Types.ObjectId(ownerId),
+      status: 'Active',
+    });
 
     return createdTenant.save();
   }
@@ -125,7 +111,6 @@ export class OwnerTenantService {
    *
    * We intentionally preserve:
    * - tenant account
-   * - tenantId
    * - personal information
    * - documents
    * - historical tenant record
@@ -138,7 +123,6 @@ export class OwnerTenantService {
    * - security deposit
    * - lease dates
    * - utilities
-   * - old linking code
    *
    * The tenant becomes available for a fresh
    * owner/linking relationship.
@@ -183,7 +167,6 @@ export class OwnerTenantService {
 
         $set: {
           status: 'Inactive',
-          linkingCode: '',
           utilities: {},
         },
       },
@@ -218,7 +201,7 @@ export class OwnerTenantService {
         .exec();
 
     if (!tenant) {
-      throw new Error(
+      throw new NotFoundException(
         'Tenant not found',
       );
     }
@@ -303,19 +286,6 @@ export class OwnerTenantService {
     doc.moveDown();
 
     doc
-      .fontSize(14)
-      .text(
-        `Tenant App Linking Code: ${
-          tenant.linkingCode || 'N/A'
-        }`,
-        {
-          underline: true,
-        },
-      );
-
-    doc.moveDown(3);
-
-    doc
       .fontSize(10)
       .text(
         'This is a computer-generated official document managed via your platform dashboard.',
@@ -325,30 +295,5 @@ export class OwnerTenantService {
       );
 
     return doc;
-  }
-
-  // ============================================================
-  // FIND TENANT BY LINKING CODE
-  // ============================================================
-
-  async getTenantByLinkingCode(
-    code: string,
-  ): Promise<Tenant> {
-    const tenant =
-      await this.tenantModel
-        .findOne({
-          linkingCode: code,
-        })
-        .populate('propertyId')
-        .populate('user')
-        .exec();
-
-    if (!tenant) {
-      throw new Error(
-        'Invalid linking code',
-      );
-    }
-
-    return tenant;
   }
 }
