@@ -170,158 +170,125 @@ export class BillService {
       skipped,
     };
   }
-
-  // =====================================================
+// =====================================================
   // GENERATE BILLS FOR TENANT
   // =====================================================
 
-  private async generateBillsForTenant(
-    tenant: TenantDocument,
-  ) {
-    const now =
-      new Date();
-
-    const month =
-      now.toLocaleString(
-        'default',
-        {
-          month: 'long',
-        },
-      );
-
-    const year =
-      now.getFullYear();
-
-    const dueDate =
-      new Date(
-        year,
-        now.getMonth(),
-        5,
-      );
-
-    const prefix =
-      `${month} ${year}`;
+  private async generateBillsForTenant(tenant: TenantDocument) {
+    const now = new Date();
+    const month = now.toLocaleString('default', { month: 'long' });
+    const prefix = `${month} ${now.getFullYear()}`;
 
     let generated = 0;
     let skipped = 0;
 
-    const createBill =
-      async (
-        type: BillType,
-        description: string,
-        amount: number,
-      ) => {
-        const exists =
-          await this.billModel.findOne({
-            tenantId:
-              tenant._id,
+    const createBill = async (type: BillType, description: string, amount: number) => {
+      if (!amount || amount <= 0) return;
 
-            type,
+      const exists = await this.billModel.findOne({
+        tenantId: tenant._id,
+        type,
+        billingMonth: now.getMonth() + 1,
+        billingYear: now.getFullYear(),
+        description // Add description to the check so multiple 'OTHER' bills don't overwrite each other
+      });
 
-            billingMonth:
-              now.getMonth() + 1,
+      if (exists) {
+        skipped++;
+        return;
+      }
 
-            billingYear:
-              now.getFullYear(),
-          });
-
-        if (exists) {
-          skipped++;
-          return;
-        }
-
-        await this.billModel.create({
-          tenantId:
-            tenant._id,
-
-          ownerId:
-            tenant.ownerId,
-
-          propertyId:
-            tenant.propertyId,
-
-          type,
-
-          description,
-
-          amount,
-
-          billingMonth:
-            now.getMonth() + 1,
-
-          billingYear:
-            now.getFullYear(),
-
-          dueDate,
-
-          paidAmount: 0,
-
-          lateFee: 0,
-
-          status:
-            BillStatus.PENDING,
-        });
-
-        generated++;
-      };
-
-    // Rent
-    await createBill(
-      BillType.RENT,
-
-      `${prefix} Rent`,
-
-      tenant.monthlyRent,
-    );
-
-    // Water
-    if (
-      tenant.utilities
-        ?.waterCharge
-    ) {
-      await createBill(
-        BillType.WATER,
-
-        `${prefix} Water`,
-
-        tenant.utilities
-          .waterCharge,
-      );
-    }
-
-    // Parking
-    if (
-      tenant.utilities
-        ?.parkingCharge
-    ) {
-      await createBill(
-        BillType.PARKING,
-
-        `${prefix} Parking`,
-
-        tenant.utilities
-          .parkingCharge,
-      );
-    }
-
-    // Electricity
-    if (
-      tenant.utilities
-        ?.fixedElectricity
-    ) {
-      await createBill(
-        BillType.ELECTRICITY,
-
-        `${prefix} Electricity`,
-
-        tenant.utilities
-          .fixedElectricity,
-      );
-    }
-
-    return {
-      generated,
-      skipped,
+      await this.billModel.create({
+        tenantId: tenant._id,
+        ownerId: tenant.ownerId || (tenant as any).owner,
+        propertyId: tenant.propertyId || (tenant as any).property,
+        type,
+        description,
+        amount,
+        billingMonth: now.getMonth() + 1,
+        billingYear: now.getFullYear(),
+        dueDate: new Date(now.getFullYear(), now.getMonth(), 5),
+        paidAmount: 0,
+        lateFee: 0,
+        status: BillStatus.PENDING,
+      });
+      generated++;
     };
+
+    // 1. Process Rent
+    const rentAmount = tenant.monthlyRent || (tenant as any).rent || 0;
+    if (rentAmount > 0) {
+      await createBill(BillType.RENT, `${prefix} Rent`, rentAmount);
+    }
+
+    // 2. Process Utilities based on Exact Database Shape
+    const utils: any = tenant.utilities || {};
+    
+    for (const key of Object.keys(utils)) {
+      const utility = utils[key];
+      
+      // Only auto-generate if the tenant pays and it's a fixed monthly fee
+      if (
+        utility &&
+        utility.responsibility === 'TENANT' &&
+        utility.billingType === 'FIXED' &&
+        utility.amount > 0
+      ) {
+        const name = utility.name || key;
+        const upperName = name.toUpperCase();
+        
+        let billType: BillType = BillType.OTHER;
+        if (upperName.includes('WATER')) billType = BillType.WATER;
+        else if (upperName.includes('PARKING')) billType = BillType.PARKING;
+        else if (upperName.includes('ELECTRICITY') || upperName.includes('POWER')) billType = BillType.ELECTRICITY;
+        
+        await createBill(billType, `${prefix} ${name}`, Number(utility.amount));
+      }
+    }
+
+    return { generated, skipped };
+  }
+  // =====================================================
+  // SUBMIT PAYMENT (TENANT)
+  // =====================================================
+
+  async submitPayment(billId: string, utrNumber: string) {
+    if (!isValidObjectId(billId)) {
+      throw new NotFoundException('Invalid bill ID');
+    }
+
+    const bill = await this.billModel.findById(billId);
+
+    if (!bill) {
+      throw new NotFoundException('Bill not found');
+    }
+
+    // Cast to 'any' just in case 'PENDING_APPROVAL' isn't explicitly in your friend's BillStatus enum yet
+    bill.status = 'PENDING_APPROVAL' as any; 
+    (bill as any).utrNumber = utrNumber;
+
+    return bill.save();
+  }
+
+  // =====================================================
+  // APPROVE PAYMENT (OWNER)
+  // =====================================================
+
+  async approvePayment(billId: string) {
+    if (!isValidObjectId(billId)) {
+      throw new NotFoundException('Invalid bill ID');
+    }
+
+    const bill = await this.billModel.findById(billId);
+
+    if (!bill) {
+      throw new NotFoundException('Bill not found');
+    }
+
+    bill.status = 'PAID' as any;
+    bill.paidAmount = bill.amount + (bill.lateFee || 0);
+    (bill as any).paidDate = new Date();
+
+    return bill.save();
   }
 }

@@ -8,6 +8,7 @@ export enum BillType {
   ELECTRICITY = 'ELECTRICITY',
   WATER = 'WATER',
   PARKING = 'PARKING',
+  OTHER = 'OTHER',
 }
 
 export enum BillStatus {
