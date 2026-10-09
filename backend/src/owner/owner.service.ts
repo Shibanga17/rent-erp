@@ -240,10 +240,11 @@ export class OwnerService {
     // ==========================================================
 
     if (body.dob !== undefined) {
-      owner.dob =
-        body.dob
-          ? new Date(body.dob)
-          : null;
+if (body.dob !== undefined) {
+  owner.dob = body.dob
+    ? new Date(body.dob)
+    : undefined;
+}
     }
 
     if (body.gender !== undefined) {
@@ -418,93 +419,446 @@ export class OwnerService {
   // MONTHLY FINANCIAL LEDGER
   // ============================================================
 
-  async getMonthlyLedger(userId: string) {
-    const owner = await this.ownerModel.findOne({ user: userId });
-    
-    const currentMonth = new Date().getMonth() + 1;
-    const currentYear = new Date().getFullYear();
-
-    const possibleIds: any[] = [userId];
-    
-    if (Types.ObjectId.isValid(userId)) {
-      possibleIds.push(new Types.ObjectId(userId));
-    }
-    
-    if (owner) {
-      possibleIds.push(owner._id);
-      possibleIds.push(owner._id.toString());
-    }
-
-    const searchConditions = [
-      { ownerId: { $in: possibleIds } },
-      { owner: { $in: possibleIds } },
-      { createdBy: { $in: possibleIds } }
-    ];
-
-    const allTenants = await this.tenantModel.find({ 
-      $or: searchConditions 
-    }).populate('propertyId');
-
-    const tenants = allTenants.filter(t => {
-      const s = (t.status || (t as any).tenantStatus || '').toUpperCase();
-      return s !== 'TERMINATED' && s !== 'PAST';
+  async getMonthlyLedger(
+  userId: string,
+  requestedMonth?: number,
+  requestedYear?: number,
+) {
+  const owner =
+    await this.ownerModel.findOne({
+      user: userId,
     });
-    
-    const ledger: any[] = [];
 
-    for (const tenant of tenants) {
-      const bills = await this.billModel.find({ 
+  const now = new Date();
+
+  const currentMonth =
+    requestedMonth ??
+    now.getMonth() + 1;
+
+  const currentYear =
+    requestedYear ??
+    now.getFullYear();
+
+  const possibleIds: any[] = [
+    userId,
+  ];
+
+  if (Types.ObjectId.isValid(userId)) {
+    possibleIds.push(
+      new Types.ObjectId(userId),
+    );
+  }
+
+  if (owner) {
+    possibleIds.push(owner._id);
+    possibleIds.push(owner._id.toString());
+  }
+
+  const searchConditions = [
+    {
+      ownerId: {
+        $in: possibleIds,
+      },
+    },
+    {
+      owner: {
+        $in: possibleIds,
+      },
+    },
+    {
+      createdBy: {
+        $in: possibleIds,
+      },
+    },
+  ];
+
+  const allTenants =
+    await this.tenantModel
+      .find({
+        $or: searchConditions,
+      })
+      .populate('propertyId');
+
+  const tenants =
+    allTenants.filter((tenant) => {
+      const status = (
+        tenant.status ||
+        (tenant as any).tenantStatus ||
+        ''
+      ).toUpperCase();
+
+      return (
+        status !== 'TERMINATED' &&
+        status !== 'PAST'
+      );
+    });
+
+  const ledger: any[] = [];
+
+  for (const tenant of tenants) {
+    const bills =
+      await this.billModel.find({
         tenantId: tenant._id,
         billingMonth: currentMonth,
-        billingYear: currentYear
+        billingYear: currentYear,
       });
 
-      let expected = 0;
-      let collected = 0;
-      let rentAmount = 0;
-      let utilityAmount = 0;
-      const utilitiesList: { name: string, amount: number }[] = []; // NEW: Array to hold utility breakdown
+    let expected = 0;
+    let collected = 0;
 
-      bills.forEach(bill => {
-        expected += bill.amount;
-        
-        if (bill.status === 'PAID') {
-          collected += bill.amount;
+    let rentAmount = 0;
+    let utilityAmount = 0;
+
+    let electricityAmount = 0;
+    let electricityUnits: number | null = null;
+    let electricityRate: number | null = null;
+    let previousReading: number | null = null;
+    let currentReading: number | null = null;
+
+    const utilitiesList: {
+      name: string;
+      amount: number;
+    }[] = [];
+
+    bills.forEach((bill) => {
+      expected += Number(bill.amount || 0);
+
+      // IMPORTANT:
+      // Use actual paidAmount instead of assuming
+      // the entire bill was collected.
+      collected += Number(
+        bill.paidAmount || 0,
+      );
+
+      // -------------------------------------------------------
+      // RENT
+      // -------------------------------------------------------
+
+      if (bill.type === 'RENT') {
+        rentAmount += Number(
+          bill.amount || 0,
+        );
+
+        return;
+      }
+
+      // -------------------------------------------------------
+      // ELECTRICITY
+      // -------------------------------------------------------
+
+      if (bill.type === 'ELECTRICITY') {
+        electricityAmount += Number(
+          bill.amount || 0,
+        );
+
+        if (
+          bill.unitsConsumed !== null &&
+          bill.unitsConsumed !== undefined
+        ) {
+          electricityUnits =
+            Number(bill.unitsConsumed);
         }
 
-        if (bill.type === 'RENT') {
-          rentAmount += bill.amount;
-        } else {
-          utilityAmount += bill.amount;
-          
-          // Format the bill type nicely (e.g., 'WATER' -> 'Water', 'MAINTENANCE_FEE' -> 'Maintenance Fee')
-          let formattedName = bill.type ? bill.type.replace(/_/g, ' ').toLowerCase() : 'Utility';
-          formattedName = formattedName.replace(/\b\w/g, c => c.toUpperCase());
-          
-          // If your bill model has a title/description, use that instead of the generic type
-          const finalName = (bill as any).title || (bill as any).description || formattedName;
-          
-          utilitiesList.push({ name: finalName, amount: bill.amount });
+        if (
+          bill.ratePerUnit !== null &&
+          bill.ratePerUnit !== undefined
+        ) {
+          electricityRate =
+            Number(bill.ratePerUnit);
         }
-      });
 
-      const fullName = (tenant as any).name || `${tenant.firstName || ''} ${tenant.lastName || ''}`.trim() || 'Unknown Tenant';
+        if (
+          bill.previousReading !== null &&
+          bill.previousReading !== undefined
+        ) {
+          previousReading =
+            Number(bill.previousReading);
+        }
 
-      ledger.push({
-        id: tenant._id.toString(),
-        propertyName: (tenant.propertyId as any)?.name || 'Unknown Property',
-        unit: tenant.roomNumber || (tenant as any).unit || 'N/A',
-        tenantName: fullName,
-        expectedAmount: expected,
-        rentAmount: rentAmount,
-        utilityAmount: utilityAmount,
-        utilities: utilitiesList, // NEW: Pass the array to the frontend
-        collectedAmount: collected,
-        pendingAmount: expected - collected,
-        status: (expected > 0 && expected === collected) ? 'PAID' : 'PENDING'
+        if (
+          bill.currentReading !== null &&
+          bill.currentReading !== undefined
+        ) {
+          currentReading =
+            Number(bill.currentReading);
+        }
+
+        return;
+      }
+
+      // -------------------------------------------------------
+      // OTHER CHARGES
+      // -------------------------------------------------------
+
+      utilityAmount += Number(
+        bill.amount || 0,
+      );
+
+      let formattedName =
+        bill.type
+          ? bill.type
+              .replace(/_/g, ' ')
+              .toLowerCase()
+          : 'Other';
+
+      formattedName =
+        formattedName.replace(
+          /\b\w/g,
+          (c) => c.toUpperCase(),
+        );
+
+      const finalName =
+        (bill as any).title ||
+        bill.description ||
+        formattedName;
+
+      utilitiesList.push({
+        name: finalName,
+        amount: Number(
+          bill.amount || 0,
+        ),
       });
+    });
+
+    // ---------------------------------------------------------
+    // TENANT NAME
+    // ---------------------------------------------------------
+
+    const fullName =
+      (tenant as any).name ||
+      `${tenant.firstName || ''} ${
+        tenant.lastName || ''
+      }`.trim() ||
+      'Unknown Tenant';
+
+    // ---------------------------------------------------------
+    // PAYMENT STATUS
+    // ---------------------------------------------------------
+
+    let status:
+      | 'PAID'
+      | 'PARTIAL'
+      | 'PENDING';
+
+    if (
+      expected > 0 &&
+      collected >= expected
+    ) {
+      status = 'PAID';
+    } else if (
+      collected > 0
+    ) {
+      status = 'PARTIAL';
+    } else {
+      status = 'PENDING';
     }
 
-    return ledger;
+    ledger.push({
+      id: tenant._id.toString(),
+
+      propertyName:
+        (tenant.propertyId as any)?.name ||
+        'Unknown Property',
+
+      unit:
+        tenant.roomNumber ||
+        (tenant as any).unit ||
+        'N/A',
+
+      tenantName: fullName,
+
+      expectedAmount: expected,
+
+      rentAmount,
+
+      utilityAmount,
+
+      utilities: utilitiesList,
+
+      // Electricity-specific data
+      electricityAmount,
+
+      electricityUnits,
+
+      electricityRate,
+
+      previousReading,
+
+      currentReading,
+
+      collectedAmount: collected,
+
+      pendingAmount:
+        Math.max(
+          expected - collected,
+          0,
+        ),
+
+      status,
+    });
   }
+
+  return ledger;
+}
+
+
+async getTenantLedger(
+  userId: string,
+  tenantId: string,
+) {
+  if (
+    !Types.ObjectId.isValid(tenantId)
+  ) {
+    throw new NotFoundException(
+      'Invalid tenant ID.',
+    );
+  }
+
+  const owner =
+    await this.ownerModel.findOne({
+      user: userId,
+    });
+
+  const possibleIds: any[] = [
+    userId,
+  ];
+
+  if (Types.ObjectId.isValid(userId)) {
+    possibleIds.push(
+      new Types.ObjectId(userId),
+    );
+  }
+
+  if (owner) {
+    possibleIds.push(owner._id);
+    possibleIds.push(
+      owner._id.toString(),
+    );
+  }
+
+  const tenant =
+    await this.tenantModel
+      .findOne({
+        _id: new Types.ObjectId(
+          tenantId,
+        ),
+        $or: [
+          {
+            ownerId: {
+              $in: possibleIds,
+            },
+          },
+          {
+            owner: {
+              $in: possibleIds,
+            },
+          },
+          {
+            createdBy: {
+              $in: possibleIds,
+            },
+          },
+        ],
+      })
+      .populate('propertyId')
+      .lean();
+
+  if (!tenant) {
+    throw new NotFoundException(
+      'Tenant not found.',
+    );
+  }
+
+  const bills =
+    await this.billModel
+      .find({
+        tenantId: new Types.ObjectId(
+          tenantId,
+        ),
+      })
+      .sort({
+        billingYear: -1,
+        billingMonth: -1,
+        createdAt: -1,
+      })
+      .lean();
+
+  const fullName =
+    (tenant as any).name ||
+    `${tenant.firstName || ''} ${
+      tenant.lastName || ''
+    }`.trim() ||
+    'Unknown Tenant';
+
+  return {
+    tenant: {
+      id: tenant._id.toString(),
+      name: fullName,
+      room:
+        tenant.roomNumber ||
+        (tenant as any).unit ||
+        'N/A',
+      property:
+        (tenant.propertyId as any)?.name ||
+        'Unknown Property',
+      phone: (tenant as any).phone,
+      email: (tenant as any).email,
+    },
+
+    bills: bills.map((bill) => ({
+      id: bill._id.toString(),
+
+      type: bill.type,
+
+      description:
+        bill.description,
+
+      amount:
+        Number(bill.amount || 0),
+
+      paidAmount:
+        Number(
+          bill.paidAmount || 0,
+        ),
+
+      balance:
+        Math.max(
+          Number(bill.amount || 0) +
+            Number(bill.lateFee || 0) -
+            Number(bill.paidAmount || 0),
+          0,
+        ),
+
+      status: bill.status,
+
+      billingMonth:
+        bill.billingMonth,
+
+      billingYear:
+        bill.billingYear,
+
+      dueDate:
+        bill.dueDate,
+
+      paidDate:
+        bill.paidDate,
+
+      lateFee:
+        Number(bill.lateFee || 0),
+
+      // Electricity information
+      unitsConsumed:
+        bill.unitsConsumed ?? null,
+
+      ratePerUnit:
+        bill.ratePerUnit ?? null,
+
+      previousReading:
+        bill.previousReading ?? null,
+
+      currentReading:
+        bill.currentReading ?? null,
+    })),
+  };
+}
 }

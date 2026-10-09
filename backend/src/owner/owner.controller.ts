@@ -6,12 +6,13 @@ import {
   Req,
   UseGuards,
   UnauthorizedException,
+  Query,
+  Param,
 } from '@nestjs/common';
 
 import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-
 import { OwnerService } from './owner.service';
 
 @Controller('owners')
@@ -22,7 +23,7 @@ export class OwnerController {
   ) {}
 
   // ============================================================
-  // GET PROFILE
+  // GET OWNER PROFILE
   // ============================================================
 
   @Get('profile')
@@ -35,7 +36,7 @@ export class OwnerController {
   }
 
   // ============================================================
-  // UPDATE PROFILE
+  // UPDATE OWNER PROFILE
   // ============================================================
 
   @Patch('profile')
@@ -50,14 +51,51 @@ export class OwnerController {
   }
 
   // ============================================================
+  // GET MONTHLY FINANCIAL LEDGER
+  //
+  // Example:
+  // /owners/ledger?month=11&year=2026
+  // ============================================================
+
+  @Get('ledger')
+  async getLedger(
+    @Req() req: Request,
+    @Query('month') month?: string,
+    @Query('year') year?: string,
+  ) {
+    return this.ownerService.getMonthlyLedger(
+      this.getUserId(req),
+      month ? Number(month) : undefined,
+      year ? Number(year) : undefined,
+    );
+  }
+
+  // ============================================================
+  // GET INDIVIDUAL TENANT BILL HISTORY
+  //
+  // Example:
+  // /owners/ledger/671...
+  // ============================================================
+
+  @Get('ledger/:tenantId')
+  async getTenantLedger(
+    @Req() req: Request,
+    @Param('tenantId') tenantId: string,
+  ) {
+    return this.ownerService.getTenantLedger(
+      this.getUserId(req),
+      tenantId,
+    );
+  }
+
+  // ============================================================
   // AUTH USER ID
   // ============================================================
 
   private getUserId(
     req: Request,
   ): string {
-    const authUser =
-      req.user as any;
+    const authUser = req.user as any;
 
     const userId =
       authUser?._id?.toString() ??
@@ -72,37 +110,5 @@ export class OwnerController {
     }
 
     return userId;
-  }
-
-  @Get('profile')
-  async getProfile(
-    @Req() req: Request,
-  ) {
-    return this.ownerService.getProfile(
-      this.getUserId(req),
-    );
-  }
-
-  @Patch('profile')
-  async updateProfile(
-    @Req() req: Request,
-    @Body() body: any,
-  ) {
-    return this.ownerService.updateProfile(
-      this.getUserId(req),
-      body,
-    );
-  }
-
-  // ============================================================
-  // GET MONTHLY FINANCIAL LEDGER (ADDED)
-  // ============================================================
-  @Get('ledger')
-  async getLedger(
-    @Req() req: Request,
-  ) {
-    return this.ownerService.getMonthlyLedger(
-      this.getUserId(req),
-    );
   }
 }

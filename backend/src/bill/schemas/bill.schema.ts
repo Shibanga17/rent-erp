@@ -1,7 +1,19 @@
-import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { HydratedDocument } from 'mongoose';
+import {
+  Prop,
+  Schema,
+  SchemaFactory,
+} from '@nestjs/mongoose';
 
-export type BillDocument = HydratedDocument<Bill>;
+import mongoose, {
+  HydratedDocument,
+} from 'mongoose';
+
+export type BillDocument =
+  HydratedDocument<Bill>;
+
+// =====================================================
+// BILL TYPE
+// =====================================================
 
 export enum BillType {
   RENT = 'RENT',
@@ -11,8 +23,20 @@ export enum BillType {
   OTHER = 'OTHER',
 }
 
+// =====================================================
+// BILL STATUS
+// =====================================================
+
 export enum BillStatus {
   PENDING = 'PENDING',
+
+  // Tenant has submitted payment proof
+  PENDING_APPROVAL = 'PENDING_APPROVAL',
+
+  // Partially paid
+  PARTIAL = 'PARTIAL',
+
+  // Fully paid
   PAID = 'PAID',
 }
 
@@ -20,6 +44,10 @@ export enum BillStatus {
   timestamps: true,
 })
 export class Bill {
+  // =====================================================
+  // RELATIONSHIPS
+  // =====================================================
+
   @Prop({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Tenant',
@@ -40,6 +68,10 @@ export class Bill {
     required: true,
   })
   propertyId: mongoose.Types.ObjectId;
+
+  // =====================================================
+  // BASIC BILL INFORMATION
+  // =====================================================
 
   @Prop({
     enum: BillType,
@@ -68,40 +100,98 @@ export class Bill {
   })
   dueDate: Date;
 
-@Prop({
-  required: true,
-})
-billingMonth: number;
+  // =====================================================
+  // BILLING PERIOD
+  // =====================================================
 
-@Prop({
-  required: true,
-})
-billingYear: number;
+  @Prop({
+    required: true,
+  })
+  billingMonth: number;
 
-@Prop({
-  default: 0,
-})
-paidAmount: number;
+  @Prop({
+    required: true,
+  })
+  billingYear: number;
 
-@Prop({
-  default: 0,
-})
-lateFee: number;
+  // =====================================================
+  // PAYMENT INFORMATION
+  // =====================================================
 
+  @Prop({
+    default: 0,
+  })
+  paidAmount: number;
+
+  @Prop({
+    default: 0,
+  })
+  lateFee: number;
 
   @Prop()
   paidDate?: Date;
 
   @Prop()
   receiptUrl?: string;
+
+  @Prop()
+  utrNumber?: string;
+
+  // =====================================================
+  // ELECTRICITY INFORMATION
+  //
+  // These fields remain empty for non-electricity bills.
+  // =====================================================
+
+  @Prop({
+    default: null,
+  })
+  unitsConsumed?: number;
+
+  @Prop({
+    default: null,
+  })
+  ratePerUnit?: number;
+
+  @Prop({
+    default: null,
+  })
+  previousReading?: number;
+
+  @Prop({
+    default: null,
+  })
+  currentReading?: number;
 }
 
 export const BillSchema =
   SchemaFactory.createForClass(Bill);
-  BillSchema.virtual('balance').get(function () {
-  return (
-    this.amount +
-    this.lateFee -
-    this.paidAmount
-  );
-});
+
+// =====================================================
+// BALANCE VIRTUAL
+// =====================================================
+
+BillSchema.virtual('balance').get(
+  function () {
+    return (
+      this.amount +
+      (this.lateFee || 0) -
+      (this.paidAmount || 0)
+    );
+  },
+);
+
+// Allow virtuals to appear in JSON responses
+BillSchema.set(
+  'toJSON',
+  {
+    virtuals: true,
+  },
+);
+
+BillSchema.set(
+  'toObject',
+  {
+    virtuals: true,
+  },
+);

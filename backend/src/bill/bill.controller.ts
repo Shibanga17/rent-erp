@@ -20,6 +20,7 @@ export class BillController {
   // =====================================================
   // GET TENANT BILLS
   // =====================================================
+
   @UseGuards(JwtAuthGuard)
   @Get()
   getMyBills(@Req() req: any) {
@@ -30,7 +31,16 @@ export class BillController {
 
   // =====================================================
   // GENERATE MONTHLY BILLS
+  //
+  // Manually generates:
+  // - Rent
+  // - Water
+  // - Parking
+  // - Other fixed charges
+  //
+  // Electricity is intentionally excluded.
   // =====================================================
+
   @UseGuards(JwtAuthGuard)
   @Post('generate')
   generateBills() {
@@ -38,23 +48,78 @@ export class BillController {
   }
 
   // =====================================================
+  // SET ELECTRICITY UNITS FOR ONE TENANT
+  // =====================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Post('electricity/units')
+  setElectricityUnits(
+    @Req() req: any,
+    @Body()
+    body: {
+      tenantId: string;
+      units: number;
+      billingMonth?: number;
+      billingYear?: number;
+    },
+  ) {
+    return this.billService.setElectricityUnits(
+      req.user.userId,
+      body,
+    );
+  }
+
+  // =====================================================
+  // SET ELECTRICITY UNITS FOR MULTIPLE TENANTS
+  // =====================================================
+
+  @UseGuards(JwtAuthGuard)
+  @Post('electricity/units/bulk')
+  setElectricityUnitsBulk(
+    @Req() req: any,
+    @Body()
+    body: {
+      readings: {
+        tenantId: string;
+        units: number;
+      }[];
+      billingMonth?: number;
+      billingYear?: number;
+    },
+  ) {
+    return this.billService.setElectricityUnitsBulk(
+      req.user.userId,
+      body,
+    );
+  }
+
+  // =====================================================
   // SUBMIT PAYMENT (TENANT)
   // =====================================================
+
   @UseGuards(JwtAuthGuard)
   @Post(':id/pay')
   submitPayment(
     @Param('id') billId: string,
     @Body('utrNumber') utrNumber: string,
   ) {
-    return this.billService.submitPayment(billId, utrNumber);
+    return this.billService.submitPayment(
+      billId,
+      utrNumber,
+    );
   }
 
   // =====================================================
   // APPROVE PAYMENT (OWNER)
   // =====================================================
+
   @UseGuards(JwtAuthGuard)
   @Post(':id/approve')
-  approvePayment(@Param('id') billId: string) {
-    return this.billService.approvePayment(billId);
+  approvePayment(
+    @Param('id') billId: string,
+  ) {
+    return this.billService.approvePayment(
+      billId,
+    );
   }
 }
