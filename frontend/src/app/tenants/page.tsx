@@ -382,7 +382,7 @@ console.log(
         <div className="max-w-6xl mx-auto space-y-8">
 
             {/* Profile Completion Banner */}
-
+            {/*
             {!user.profileCompleted && (
                 <div className="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-100 p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
 
@@ -420,7 +420,7 @@ console.log(
 
                 </div>
             )}
-
+                    */}
             {/* Top Stat Cards */}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
