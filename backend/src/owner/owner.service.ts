@@ -45,23 +45,41 @@ export class OwnerService {
   // ============================================================
 
   async getProfile(userId: string) {
-    const user = await this.userModel.findById(userId);
+    const user =
+      await this.userModel
+        .findById(userId)
+        .lean();
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(
+        'User not found',
+      );
     }
 
-    // Changed to 'let' so we can dynamically assign it if it's missing
-    let owner = await this.ownerModel.findOne({
-      user: user._id,
-    });
+    let owner =
+      await this.ownerModel
+        .findOne({
+          user: user._id,
+        })
+        .lean();
 
     // ==========================================================
-    // AUTO-CREATE OWNER PROFILE IF IT DOESN'T EXIST
+    // AUTO-CREATE OWNER PROFILE
     // ==========================================================
+
     if (!owner) {
-      owner = await this.create(user._id as Types.ObjectId);
+      const createdOwner =
+        await this.create(
+          user._id as Types.ObjectId,
+        );
+
+      owner =
+        createdOwner.toObject();
     }
+
+    // ==========================================================
+    // RETURN PROFILE
+    // ==========================================================
 
     return {
       user: {
@@ -69,13 +87,68 @@ export class OwnerService {
         name: user.name,
         email: user.email,
         phone: user.phone,
-        profilePicture: user.profilePicture,
-        emailVerified: user.emailVerified,
-        phoneVerified: user.phoneVerified,
+        profilePicture:
+          user.profilePicture,
+
+        emailVerified:
+          user.emailVerified,
+
+        phoneVerified:
+          user.phoneVerified,
+
+        identityVerified:
+          (user as any).identityVerified,
       },
 
       owner: {
         _id: owner._id,
+
+        dob: owner.dob
+          ? new Date(owner.dob)
+              .toISOString()
+          : undefined,
+
+        gender:
+          owner.gender,
+
+        nationality:
+          owner.nationality,
+
+        occupation:
+          owner.occupation,
+
+        occupationDetail:
+          owner.occupationDetail,
+
+        companyName:
+          owner.companyName,
+
+        companyAddress:
+          owner.companyAddress,
+
+        emergencyContactName:
+          owner.emergencyContactName,
+
+        emergencyRelationship:
+          owner.emergencyRelationship,
+
+        emergencyContactPhone:
+          owner.emergencyContactPhone,
+
+        address:
+          owner.address,
+
+        city:
+          owner.city,
+
+        state:
+          owner.state,
+
+        pincode:
+          owner.pincode,
+
+        profileCompleted:
+          owner.profileCompleted,
       },
     };
   }
@@ -84,43 +157,228 @@ export class OwnerService {
   // UPDATE OWNER PROFILE
   // ============================================================
 
-  async updateProfile(userId: string, body: any) {
-    const user = await this.userModel.findById(userId);
+  async updateProfile(
+    userId: string,
+    body: any,
+  ) {
+    const user =
+      await this.userModel.findById(
+        userId,
+      );
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(
+        'User not found',
+      );
     }
 
-    // ==========================
+    // ==========================================================
     // UPDATE USER INFORMATION
-    // ==========================
+    // ==========================================================
 
     if (body.name !== undefined) {
-      user.name = body.name;
+      user.name =
+        body.name;
     }
 
     if (body.email !== undefined) {
-      user.email = body.email;
+      user.email =
+        body.email;
     }
 
     if (body.phone !== undefined) {
-      user.phone = body.phone;
+      user.phone =
+        body.phone;
     }
 
-    if (body.profilePicture !== undefined) {
-      user.profilePicture = body.profilePicture;
+    if (
+      body.profilePicture !==
+      undefined
+    ) {
+      user.profilePicture =
+        body.profilePicture;
     }
 
     await user.save();
 
-    return this.getProfile(userId);
+    // ==========================================================
+    // FIND / CREATE OWNER
+    // ==========================================================
+
+    let owner =
+      await this.ownerModel.findOne({
+        user: user._id,
+      });
+
+    if (!owner) {
+      owner =
+        await this.create(
+          user._id as Types.ObjectId,
+        );
+    }
+
+    // ==========================================================
+    // PERSONAL INFORMATION
+    // ==========================================================
+
+    if (body.dob !== undefined) {
+      owner.dob =
+        body.dob
+          ? new Date(body.dob)
+          : null;
+    }
+
+    if (body.gender !== undefined) {
+      owner.gender =
+        body.gender;
+    }
+
+    if (
+      body.nationality !==
+      undefined
+    ) {
+      owner.nationality =
+        body.nationality;
+    }
+
+    // ==========================================================
+    // PROFESSIONAL INFORMATION
+    // ==========================================================
+
+    if (
+      body.occupation !==
+      undefined
+    ) {
+      owner.occupation =
+        body.occupation;
+    }
+
+    if (
+      body.occupationDetail !==
+      undefined
+    ) {
+      owner.occupationDetail =
+        body.occupationDetail;
+    }
+
+    if (
+      body.companyName !==
+      undefined
+    ) {
+      owner.companyName =
+        body.companyName;
+    }
+
+    if (
+      body.companyAddress !==
+      undefined
+    ) {
+      owner.companyAddress =
+        body.companyAddress;
+    }
+
+    // ==========================================================
+    // EMERGENCY CONTACT
+    // ==========================================================
+
+    if (
+      body.emergencyContactName !==
+      undefined
+    ) {
+      owner.emergencyContactName =
+        body.emergencyContactName;
+    }
+
+    if (
+      body.emergencyRelationship !==
+      undefined
+    ) {
+      owner.emergencyRelationship =
+        body.emergencyRelationship;
+    }
+
+    if (
+      body.emergencyContactPhone !==
+      undefined
+    ) {
+      owner.emergencyContactPhone =
+        body.emergencyContactPhone;
+    }
+
+    // ==========================================================
+    // ADDRESS
+    // ==========================================================
+
+    if (
+      body.address !==
+      undefined
+    ) {
+      owner.address =
+        body.address;
+    }
+
+    if (
+      body.city !==
+      undefined
+    ) {
+      owner.city =
+        body.city;
+    }
+
+    if (
+      body.state !==
+      undefined
+    ) {
+      owner.state =
+        body.state;
+    }
+
+    if (
+      body.pincode !==
+      undefined
+    ) {
+      owner.pincode =
+        body.pincode;
+    }
+
+    // ==========================================================
+    // PROFILE COMPLETION
+    // ==========================================================
+
+    owner.profileCompleted =
+      Boolean(
+        owner.dob &&
+        owner.gender &&
+        owner.nationality &&
+        owner.occupation &&
+        owner.address &&
+        owner.city &&
+        owner.state &&
+        owner.pincode,
+      );
+
+    // ==========================================================
+    // SAVE OWNER
+    // ==========================================================
+
+    await owner.save();
+
+    // ==========================================================
+    // RETURN FRESH PROFILE
+    // ==========================================================
+
+    return this.getProfile(
+      userId,
+    );
   }
 
   // ============================================================
   // PROPERTY OWNER DISPLAY
   // ============================================================
 
-  async findById(ownerId: string) {
+  async findById(
+    ownerId: string,
+  ) {
     return this.ownerModel
       .findById(ownerId)
       .populate(

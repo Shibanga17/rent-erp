@@ -1,64 +1,103 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+
 import { PropertiesService } from './properties.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard'; 
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-@Controller('property') 
+@Controller('property')
 export class PropertiesController {
-  constructor(private readonly propertiesService: PropertiesService) {}
+  constructor(
+    private readonly propertiesService: PropertiesService,
+  ) {}
 
-  // 1. CREATE PROPERTY
-  /*@Post()
-  createProperty(@Body() createPropertyDto: any) {
-    return this.propertiesService.create(createPropertyDto);
-  } this is old code */
-
-  // new create Property
+  // ============================================================
+  // CREATE PROPERTY
+  // ============================================================
 
   @UseGuards(JwtAuthGuard)
-@Post()
-createProperty(
-  @Req() req: any,
-  @Body() createPropertyDto: any,
-) {
+  @Post()
+  createProperty(
+    @Req() req: any,
+    @Body() createPropertyDto: any,
+  ) {
+    const userId = this.getUserId(req);
 
-  return this.propertiesService.create(
-    createPropertyDto,
-    req.user.userId,
-  );
-}
+    return this.propertiesService.create(
+      createPropertyDto,
+      userId,
+    );
+  }
 
-  // 2. GET ALL PROPERTIES
+  // ============================================================
+  // GET ALL PROPERTIES
+  // ============================================================
+
   @Get()
   findAllProperties() {
     return this.propertiesService.findAll();
   }
 
-  // -------------------------------------------------------------
-  // STATIC ROUTES 
-  // -------------------------------------------------------------
+  // ============================================================
+  // GET MY PROPERTIES
+  // ============================================================
 
-  // 3. GET "MY" PROPERTIES
-  @UseGuards(JwtAuthGuard) 
+  @UseGuards(JwtAuthGuard)
   @Get('my')
   getMyProperties(@Req() req: any) {
-    // FIXED: Changed from findMyProperties to findAllByOwner
-    return this.propertiesService.findAllByOwner(req.user.userId);
+    const userId = this.getUserId(req);
+
+    return this.propertiesService.findAllByOwner(userId);
   }
 
-  // 4. GET BY OWNER ID
+  // ============================================================
+  // GET PROPERTIES BY OWNER
+  // ============================================================
+
   @Get('owner/:ownerId')
-  getPropertiesByOwner(@Param('ownerId') ownerId: string) {
-    // FIXED: Changed from findByOwner to findAllByOwner
+  getPropertiesByOwner(
+    @Param('ownerId') ownerId: string,
+  ) {
     return this.propertiesService.findAllByOwner(ownerId);
   }
 
-  // -------------------------------------------------------------
-  // DYNAMIC ROUTES
-  // -------------------------------------------------------------
+  // ============================================================
+  // GET SINGLE PROPERTY
+  // ============================================================
 
-  // 5. GET SINGLE PROPERTY BY ID
   @Get(':id')
-  getSingleProperty(@Param('id') id: string) {
+  getSingleProperty(
+    @Param('id') id: string,
+  ) {
     return this.propertiesService.findOne(id);
+  }
+
+  // ============================================================
+  // USER ID
+  // ============================================================
+
+  private getUserId(req: any): string {
+    const authUser = req.user;
+
+    const userId =
+      authUser?._id?.toString() ??
+      authUser?.userId ??
+      authUser?.sub ??
+      authUser?.id;
+
+    if (!userId) {
+      throw new UnauthorizedException(
+        'Authenticated user ID not found',
+      );
+    }
+
+    return userId;
   }
 }
