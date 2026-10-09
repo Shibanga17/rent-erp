@@ -20,6 +20,17 @@ import {
   UserDocument,
 } from '../users/schemas/user.schema';
 
+// ADDED: Import Tenant and Bill schemas for the ledger
+import { 
+  Tenant, 
+  TenantDocument 
+} from '../tenant/schemas/tenant.schema';
+
+import { 
+  Bill, 
+  BillDocument 
+} from '../bill/schemas/bill.schema';
+
 @Injectable()
 export class OwnerService {
   constructor(
@@ -28,6 +39,13 @@ export class OwnerService {
 
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
+
+    // ADDED: Inject Tenant and Bill models
+    @InjectModel(Tenant.name)
+    private readonly tenantModel: Model<TenantDocument>,
+
+    @InjectModel(Bill.name)
+    private readonly billModel: Model<BillDocument>,
   ) {}
 
   // ============================================================
@@ -136,5 +154,99 @@ export class OwnerService {
         `,
       )
       .exec();
+  }
+
+  // ============================================================
+  // MONTHLY FINANCIAL LEDGER
+  // ============================================================
+
+  async getMonthlyLedger(userId: string) {
+    const owner = await this.ownerModel.findOne({ user: userId });
+    
+    const currentMonth = new Date().getMonth() + 1;
+    const currentYear = new Date().getFullYear();
+
+    const possibleIds: any[] = [userId];
+    
+    if (Types.ObjectId.isValid(userId)) {
+      possibleIds.push(new Types.ObjectId(userId));
+    }
+    
+    if (owner) {
+      possibleIds.push(owner._id);
+      possibleIds.push(owner._id.toString());
+    }
+
+    const searchConditions = [
+      { ownerId: { $in: possibleIds } },
+      { owner: { $in: possibleIds } },
+      { createdBy: { $in: possibleIds } }
+    ];
+
+    const allTenants = await this.tenantModel.find({ 
+      $or: searchConditions 
+    }).populate('propertyId');
+
+    const tenants = allTenants.filter(t => {
+      const s = (t.status || (t as any).tenantStatus || '').toUpperCase();
+      return s !== 'TERMINATED' && s !== 'PAST';
+    });
+    
+    const ledger: any[] = [];
+
+    for (const tenant of tenants) {
+      const bills = await this.billModel.find({ 
+        tenantId: tenant._id,
+        billingMonth: currentMonth,
+        billingYear: currentYear
+      });
+
+      let expected = 0;
+      let collected = 0;
+      let rentAmount = 0;
+      let utilityAmount = 0;
+      const utilitiesList: { name: string, amount: number }[] = []; // NEW: Array to hold utility breakdown
+
+      bills.forEach(bill => {
+        expected += bill.amount;
+        
+        if (bill.status === 'PAID') {
+          collected += bill.amount;
+        }
+
+        if (bill.type === 'RENT') {
+          rentAmount += bill.amount;
+        } else {
+          utilityAmount += bill.amount;
+          
+          // Format the bill type nicely (e.g., 'WATER' -> 'Water', 'MAINTENANCE_FEE' -> 'Maintenance Fee')
+          let formattedName = bill.type ? bill.type.replace(/_/g, ' ').toLowerCase() : 'Utility';
+          formattedName = formattedName.replace(/\b\w/g, c => c.toUpperCase());
+          
+          // If your bill model has a title/description, use that instead of the generic type
+          const finalName = (bill as any).title || (bill as any).description || formattedName;
+          
+          utilitiesList.push({ name: finalName, amount: bill.amount });
+        }
+      });
+
+      const fullName = (tenant as any).name || `${tenant.firstName || ''} ${tenant.lastName || ''}`.trim() || 'Unknown Tenant';
+
+      ledger.push({
+        id: tenant._id.toString(),
+        propertyName: (tenant.propertyId as any)?.name || 'Unknown Property',
+        unit: tenant.roomNumber || (tenant as any).unit || 'N/A',
+        tenantName: fullName,
+        expectedAmount: expected,
+        rentAmount: rentAmount,
+        utilityAmount: utilityAmount,
+        utilities: utilitiesList, // NEW: Pass the array to the frontend
+        collectedAmount: collected,
+        pendingAmount: expected - collected,
+        status: (expected > 0 && expected === collected) ? 'PAID' : 'PENDING'
+      });
+    }
+
+    return ledger;
   }
 }

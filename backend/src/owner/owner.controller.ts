@@ -61,4 +61,16 @@ export class OwnerController {
       body,
     );
   }
+
+  // ============================================================
+  // GET MONTHLY FINANCIAL LEDGER (ADDED)
+  // ============================================================
+  @Get('ledger')
+  async getLedger(
+    @Req() req: Request,
+  ) {
+    return this.ownerService.getMonthlyLedger(
+      this.getUserId(req),
+    );
+  }
 }
