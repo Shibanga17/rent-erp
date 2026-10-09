@@ -18,27 +18,48 @@ export type OwnerDocDocument =
   timestamps: true,
 })
 export class OwnerDoc {
-
-  // ==========================
+  // ============================================================
   // USER RELATION
-  // ==========================
+  // ============================================================
 
   @Prop({
     type: Types.ObjectId,
     ref: User.name,
     required: true,
-    unique: true,
   })
   userId: Types.ObjectId;
 
-  // ==========================
-  // IDENTIFICATION
-  // ==========================
+  // ============================================================
+  // DOCUMENT TYPE
+  // ============================================================
 
   @Prop({
-    default: 'AADHAAR',
+    required: true,
+    enum: [
+      'IDENTIFICATION',
+      'PROPERTY_OWNERSHIP',
+    ],
+    default: 'IDENTIFICATION',
   })
   type: string;
+
+  // ============================================================
+  // PROPERTY RELATION
+  // ============================================================
+
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Property',
+    index: true,
+  })
+  propertyId?: Types.ObjectId;
+
+  @Prop()
+  propertyTitle?: string;
+
+  // ============================================================
+  // FILE INFORMATION
+  // ============================================================
 
   @Prop({
     required: true,
@@ -65,27 +86,59 @@ export class OwnerDoc {
   })
   publicId: string;
 
-  // ==========================
+  // ============================================================
   // VERIFICATION
-  // ==========================
+  // ============================================================
 
   @Prop({
     default: false,
   })
   verified: boolean;
 
-  @Prop({
-    default: null,
-  })
+  @Prop()
   verifiedAt?: Date;
 
   @Prop({
     type: Types.ObjectId,
     ref: User.name,
-    default: null,
   })
   verifiedBy?: Types.ObjectId;
 }
 
 export const OwnerDocSchema =
-  SchemaFactory.createForClass(OwnerDoc);
+  SchemaFactory.createForClass(
+    OwnerDoc,
+  );
+
+// ============================================================
+// INDEXES
+// ============================================================
+
+/*
+ * DO NOT add:
+ *
+ * OwnerDocSchema.index({ userId: 1 });
+ *
+ * because the partial unique index below already uses
+ * { userId: 1 } and Mongoose reports it as a duplicate.
+ */
+
+// Ownership lookup.
+OwnerDocSchema.index({
+  userId: 1,
+  propertyId: 1,
+});
+
+// One identification document per owner.
+//
+// IDENTIFICATION      -> maximum 1 per owner
+// PROPERTY_OWNERSHIP  -> unlimited
+OwnerDocSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      type: 'IDENTIFICATION',
+    },
+  },
+);

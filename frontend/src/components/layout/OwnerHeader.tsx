@@ -31,7 +31,7 @@ export default function OwnerHeader() {
             </div>
 
             <div className="flex items-center gap-6">
-
+{/**
                 <div className="relative hidden md:block">
                     <Search
                         className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -44,7 +44,7 @@ export default function OwnerHeader() {
                         className="pl-10 pr-4 py-2 bg-slate-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f6]/20 w-72"
                     />
                 </div>
-
+ */}
                 <Link
                     href="/owner/tenants/add"
                     className="hidden md:flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-50"

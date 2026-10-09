@@ -5,6 +5,7 @@ import {
   Body,
   Req,
   UseGuards,
+  UnauthorizedException,
 } from '@nestjs/common';
 
 import type { Request } from 'express';
@@ -17,9 +18,40 @@ import { OwnerService } from './owner.service';
 @UseGuards(JwtAuthGuard)
 export class OwnerController {
   constructor(
-    private readonly ownerService:
-      OwnerService,
+    private readonly ownerService: OwnerService,
   ) {}
+
+  // ============================================================
+  // GET PROFILE
+  // ============================================================
+
+  @Get('profile')
+  async getProfile(
+    @Req() req: Request,
+  ) {
+    return this.ownerService.getProfile(
+      this.getUserId(req),
+    );
+  }
+
+  // ============================================================
+  // UPDATE PROFILE
+  // ============================================================
+
+  @Patch('profile')
+  async updateProfile(
+    @Req() req: Request,
+    @Body() body: any,
+  ) {
+    return this.ownerService.updateProfile(
+      this.getUserId(req),
+      body,
+    );
+  }
+
+  // ============================================================
+  // AUTH USER ID
+  // ============================================================
 
   private getUserId(
     req: Request,
@@ -34,8 +66,8 @@ export class OwnerController {
       authUser?.id;
 
     if (!userId) {
-      throw new Error(
-        'Unable to identify authenticated user',
+      throw new UnauthorizedException(
+        'Unable to identify authenticated user.',
       );
     }
 

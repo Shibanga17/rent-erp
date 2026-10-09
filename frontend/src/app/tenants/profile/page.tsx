@@ -190,7 +190,7 @@ const tenant = profile.tenant ?? {};
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
-
+      {/* 
       {!user.profileCompleted && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 flex items-center justify-between">
 
@@ -224,7 +224,7 @@ const tenant = profile.tenant ?? {};
 
         </div>
       )}
-
+*/}
       {/* Header */}
 
       <div className="flex justify-between items-center">
