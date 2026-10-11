@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
 
@@ -148,111 +149,91 @@ function getStatusStyle(status: string) {
 
 export default function TenantPaymentsPage() {
   const params = useParams();
-
   const tenantId = params?.tenantId as string;
 
-  const [ledger, setLedger] =
-    useState<TenantLedger | null>(null);
+  const [ledger, setLedger] = useState<TenantLedger | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [approving, setApproving] = useState<string | null>(null);
 
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
-
-  useEffect(() => {
+  const loadTenantLedger = useCallback(async (isSilentRefresh = false) => {
     if (!tenantId) return;
-
-    async function loadTenantLedger() {
+    
+    if (!isSilentRefresh) {
       setLoading(true);
-      setError("");
+    }
+    setError("");
 
-      try {
-        const data = await api<TenantLedger>(
-          `/owners/ledger/${tenantId}`,
-        );
-
-        console.log(
-          "TENANT PAYMENT LEDGER:",
-          data,
-        );
-
-        setLedger(data);
-      } catch (err) {
-        console.error(
-          "Failed to load tenant ledger:",
-          err,
-        );
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load tenant billing history.",
-        );
-      } finally {
+    try {
+      const data = await api<TenantLedger>(`/owners/ledger/${tenantId}`);
+      setLedger(data);
+    } catch (err) {
+      console.error("Failed to load tenant ledger:", err);
+      setError(err instanceof Error ? err.message : "Failed to load tenant billing history.");
+    } finally {
+      if (!isSilentRefresh) {
         setLoading(false);
       }
     }
-
-    loadTenantLedger();
   }, [tenantId]);
 
-  const tenant = ledger?.tenant;
+  useEffect(() => {
+    loadTenantLedger();
+  }, [loadTenantLedger]);
 
+  async function handleApprovePayment(billId: string, billType: string) {
+    if (!window.confirm(`Approve this ${formatBillType(billType)} payment? This action cannot be undone.`)) {
+      return;
+    }
+
+    setApproving(billId);
+    try {
+      await api(`/bills/${billId}/approve`, { method: "POST" });
+      // Silently refresh the ledger to update the UI math
+      await loadTenantLedger(true);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to approve payment.");
+    } finally {
+      setApproving(null);
+    }
+  }
+
+  const tenant = ledger?.tenant;
   const bills = ledger?.bills ?? [];
 
   const summary = useMemo(() => {
     const totalBilled = bills.reduce(
-      (sum, bill) =>
-        sum + getBillTotal(bill),
+      (sum, bill) => sum + getBillTotal(bill),
       0,
     );
 
     const totalPaid = bills.reduce(
-      (sum, bill) =>
-        sum + getBillPaid(bill),
+      (sum, bill) => sum + getBillPaid(bill),
       0,
     );
 
     return {
       totalBilled:
-        Number(
-          ledger?.summary?.totalBilled,
-        ) || totalBilled,
+        Number(ledger?.summary?.totalBilled) || totalBilled,
 
       totalPaid:
-        Number(
-          ledger?.summary?.totalPaid,
-        ) || totalPaid,
+        Number(ledger?.summary?.totalPaid) || totalPaid,
 
       totalOutstanding:
-        Number(
-          ledger?.summary?.totalOutstanding,
-        ) ||
-        Math.max(
-          0,
-          totalBilled - totalPaid,
-        ),
+        Number(ledger?.summary?.totalOutstanding) ||
+        Math.max(0, totalBilled - totalPaid),
     };
   }, [bills, ledger]);
 
   const groupedBills = useMemo(() => {
     return bills.reduce(
-      (
-        groups: Record<string, Bill[]>,
-        bill,
-      ) => {
-        const key =
-          `${bill.billingYear}-${String(
-            bill.billingMonth,
-          ).padStart(2, "0")}`;
-
+      (groups: Record<string, Bill[]>, bill) => {
+        const key = `${bill.billingYear}-${String(bill.billingMonth).padStart(2, "0")}`;
         if (!groups[key]) {
           groups[key] = [];
         }
-
         groups[key].push(bill);
-
         return groups;
       },
       {},
@@ -261,9 +242,7 @@ export default function TenantPaymentsPage() {
 
   const tenantName =
     tenant?.name ||
-    `${tenant?.firstName || ""} ${
-      tenant?.lastName || ""
-    }`.trim() ||
+    `${tenant?.firstName || ""} ${tenant?.lastName || ""}`.trim() ||
     "Unknown Tenant";
 
   if (loading) {
@@ -272,8 +251,7 @@ export default function TenantPaymentsPage() {
         <div className="mx-auto max-w-7xl">
           <div className="flex min-h-[500px] items-center justify-center">
             <div className="text-center">
-              <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-800" />
-
+              <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-slate-800" />
               <p className="text-sm text-slate-500">
                 Loading billing history...
               </p>
@@ -292,12 +270,9 @@ export default function TenantPaymentsPage() {
             <h2 className="text-lg font-semibold text-slate-900">
               Unable to load tenant
             </h2>
-
             <p className="mt-2 text-sm text-slate-500">
-              {error ||
-                "Tenant billing information could not be found."}
+              {error || "Tenant billing information could not be found."}
             </p>
-
             <Link
               href="/owner/financials"
               className="mt-6 inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
@@ -320,7 +295,7 @@ export default function TenantPaymentsPage() {
             href="/owner/financials"
             className="mb-4 inline-flex items-center text-sm font-medium text-slate-500 transition hover:text-slate-900"
           >
-            ← financials
+            ← Back to All Financials
           </Link>
 
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -328,7 +303,6 @@ export default function TenantPaymentsPage() {
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
                 {tenantName}
               </h1>
-
               <p className="mt-1 text-sm text-slate-500">
                 Tenant billing and payment history
               </p>
@@ -354,58 +328,37 @@ export default function TenantPaymentsPage() {
         <div className="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="grid divide-y divide-slate-100 sm:grid-cols-2 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
             <div className="px-5 py-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Email
-              </p>
-
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Email</p>
               <p className="mt-1 truncate text-sm font-medium text-slate-800">
                 {tenant?.email || "—"}
               </p>
             </div>
 
             <div className="px-5 py-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Phone
-              </p>
-
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Phone</p>
               <p className="mt-1 text-sm font-medium text-slate-800">
                 {tenant?.phone || "—"}
               </p>
             </div>
 
             <div className="px-5 py-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Property
-              </p>
-
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Property</p>
               <p className="mt-1 truncate text-sm font-medium text-slate-800">
                 {ledger.property?.title || "—"}
               </p>
             </div>
 
             <div className="px-5 py-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Monthly Rent
-              </p>
-
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Monthly Rent</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">
-                {formatMoney(
-                  Number(
-                    tenant?.monthlyRent || 0,
-                  ),
-                )}
+                {formatMoney(Number(tenant?.monthlyRent || 0))}
               </p>
             </div>
 
             <div className="px-5 py-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Lease Ends
-              </p>
-
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Lease Ends</p>
               <p className="mt-1 text-sm font-medium text-slate-800">
-                {formatDate(
-                  tenant?.leaseEndDate,
-                )}
+                {formatDate(tenant?.leaseEndDate)}
               </p>
             </div>
           </div>
@@ -413,39 +366,24 @@ export default function TenantPaymentsPage() {
 
         {/* Summary */}
         <div className="mb-8 grid gap-4 md:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-            <p className="text-sm text-slate-500">
-              Total Billed
-            </p>
-
+          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <p className="text-sm text-slate-500">Total Billed</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-              {formatMoney(
-                summary.totalBilled,
-              )}
+              {formatMoney(summary.totalBilled)}
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-            <p className="text-sm text-slate-500">
-              Total Paid
-            </p>
-
+          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <p className="text-sm text-slate-500">Total Paid</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight text-emerald-600">
-              {formatMoney(
-                summary.totalPaid,
-              )}
+              {formatMoney(summary.totalPaid)}
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-            <p className="text-sm text-slate-500">
-              Outstanding
-            </p>
-
+          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <p className="text-sm text-slate-500">Outstanding</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight text-red-600">
-              {formatMoney(
-                summary.totalOutstanding,
-              )}
+              {formatMoney(summary.totalOutstanding)}
             </p>
           </div>
         </div>
@@ -453,179 +391,122 @@ export default function TenantPaymentsPage() {
         {/* Billing history */}
         <div>
           <div className="mb-4">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Billing History
-            </h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              All charges and payment records for this tenant.
-            </p>
+            <h2 className="text-lg font-semibold text-slate-900">Billing History</h2>
+            <p className="mt-1 text-sm text-slate-500">All charges and payment records for this tenant.</p>
           </div>
 
           {Object.keys(groupedBills).length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-              <p className="text-sm text-slate-500">
-                No bills have been generated for this tenant yet.
-              </p>
+              <p className="text-sm text-slate-500">No bills have been generated for this tenant yet.</p>
             </div>
           ) : (
             <div className="space-y-6">
-              {Object.entries(groupedBills).map(
-                ([period, monthBills]) => {
-                  const firstBill = monthBills[0];
+              {Object.entries(groupedBills).map(([period, monthBills]) => {
+                const firstBill = monthBills[0];
 
-                  return (
-                    <div
-                      key={`month-${period}`}
-                      className="overflow-hidden rounded-xl border border-slate-200 bg-white"
-                    >
-                      {/* Month heading */}
-                      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                        <div>
-                          <h3 className="text-sm font-semibold text-slate-900">
-                            {firstBill
-                              ? formatMonth(
-                                  firstBill.billingMonth,
-                                  firstBill.billingYear,
-                                )
-                              : period}
-                          </h3>
-                        </div>
-
-                        <span className="text-xs text-slate-400">
-                          {monthBills.length}{" "}
-                          {monthBills.length === 1
-                            ? "bill"
-                            : "bills"}
-                        </span>
-                      </div>
-
-                      {/* Table */}
-                      <div className="overflow-x-auto">
-                        <table className="w-full min-w-[800px]">
-                          <thead>
-                            <tr className="border-b border-slate-100 bg-slate-50/70">
-                              <th className="px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-                                Bill
-                              </th>
-
-                              <th className="px-5 py-3 text-right text-xs font-medium uppercase tracking-wide text-slate-400">
-                                Amount
-                              </th>
-
-                              <th className="px-5 py-3 text-right text-xs font-medium uppercase tracking-wide text-slate-400">
-                                Paid
-                              </th>
-
-                              <th className="px-5 py-3 text-right text-xs font-medium uppercase tracking-wide text-slate-400">
-                                Outstanding
-                              </th>
-
-                              <th className="px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-                                Due
-                              </th>
-
-                              <th className="px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
-                                Status
-                              </th>
-                            </tr>
-                          </thead>
-
-                          <tbody className="divide-y divide-slate-100">
-                            {monthBills.map(
-                              (bill, index) => (
-                                <tr
-                                  key={
-                                    bill._id ||
-                                    `${period}-${index}`
-                                  }
-                                  className="transition hover:bg-slate-50"
-                                >
-                                  <td className="px-5 py-4">
-                                    <div>
-                                      <p className="text-sm font-medium text-slate-900">
-                                        {formatBillType(
-                                          bill.type,
-                                        )}
-                                      </p>
-
-                                      <p className="mt-0.5 text-xs text-slate-500">
-                                        {bill.description}
-                                      </p>
-
-                                      {bill.type ===
-                                        "ELECTRICITY" &&
-                                        bill.unitsConsumed !==
-                                          undefined && (
-                                          <p className="mt-1 text-xs font-medium text-slate-400">
-                                            {
-                                              bill.unitsConsumed
-                                            }{" "}
-                                            units × ₹
-                                            {
-                                              bill.ratePerUnit ??
-                                              0
-                                            }
-                                          </p>
-                                        )}
-                                    </div>
-                                  </td>
-
-                                  <td className="px-5 py-4 text-right text-sm font-medium text-slate-800">
-                                    {formatMoney(
-                                      getBillTotal(
-                                        bill,
-                                      ),
-                                    )}
-                                  </td>
-
-                                  <td className="px-5 py-4 text-right text-sm text-slate-600">
-                                    {formatMoney(
-                                      getBillPaid(
-                                        bill,
-                                      ),
-                                    )}
-                                  </td>
-
-                                  <td className="px-5 py-4 text-right text-sm font-semibold text-slate-900">
-                                    {formatMoney(
-                                      getBillOutstanding(
-                                        bill,
-                                      ),
-                                    )}
-                                  </td>
-
-                                  <td className="px-5 py-4 text-sm text-slate-500">
-                                    {formatDate(
-                                      bill.dueDate,
-                                    )}
-                                  </td>
-
-                                  <td className="px-5 py-4">
-                                    <span
-                                      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${getStatusStyle(
-                                        bill.status,
-                                      )}`}
-                                    >
-                                      {String(
-                                        bill.status ||
-                                          "PENDING",
-                                      ).replace(
-                                        /_/g,
-                                        " ",
-                                      )}
-                                    </span>
-                                  </td>
-                                </tr>
-                              ),
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
+                return (
+                  <div key={`month-${period}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    {/* Month heading */}
+                    <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/50 px-5 py-4">
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        {firstBill ? formatMonth(firstBill.billingMonth, firstBill.billingYear) : period}
+                      </h3>
+                      <span className="text-xs font-medium text-slate-500 bg-white border border-slate-200 px-2.5 py-1 rounded-md">
+                        {monthBills.length} {monthBills.length === 1 ? "bill" : "bills"}
+                      </span>
                     </div>
-                  );
-                },
-              )}
+
+                    {/* Table */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[850px]">
+                        <thead>
+                          <tr className="border-b border-slate-100 bg-slate-50/70">
+                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Bill</th>
+                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Amount</th>
+                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Paid</th>
+                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Outstanding</th>
+                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Due Date</th>
+                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Status</th>
+                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Actions</th>
+                          </tr>
+                        </thead>
+
+                        <tbody className="divide-y divide-slate-100">
+                          {monthBills.map((bill, index) => (
+                            <tr key={bill._id || `${period}-${index}`} className="transition hover:bg-slate-50">
+                              <td className="px-5 py-4">
+                                <div>
+                                  <p className="text-sm font-bold text-slate-900">
+                                    {formatBillType(bill.type)}
+                                  </p>
+                                  <p className="mt-0.5 text-xs font-medium text-slate-500">
+                                    {bill.description}
+                                  </p>
+
+                                  {bill.type === "ELECTRICITY" && bill.unitsConsumed !== undefined && (
+                                    <p className="mt-1 text-[11px] font-semibold text-amber-600 bg-amber-50 inline-block px-2 py-0.5 rounded border border-amber-100">
+                                      {bill.unitsConsumed} units × {formatMoney(bill.ratePerUnit ?? 0)}
+                                    </p>
+                                  )}
+                                </div>
+                              </td>
+
+                              <td className="px-5 py-4 text-right text-sm font-semibold text-slate-800">
+                                {formatMoney(getBillTotal(bill))}
+                              </td>
+
+                              <td className="px-5 py-4 text-right text-sm font-semibold text-emerald-600">
+                                {formatMoney(getBillPaid(bill))}
+                              </td>
+
+                              <td className="px-5 py-4 text-right text-sm font-bold text-slate-900">
+                                {formatMoney(getBillOutstanding(bill))}
+                              </td>
+
+                              <td className="px-5 py-4 text-sm font-medium text-slate-600">
+                                {formatDate(bill.dueDate)}
+                              </td>
+
+                              <td className="px-5 py-4">
+                                <div className="flex flex-col items-start gap-1">
+                                  <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase ${getStatusStyle(bill.status)}`}>
+                                    {String(bill.status || "PENDING").replace(/_/g, " ")}
+                                  </span>
+                                  {bill.utrNumber && (
+                                    <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                      UTR: {bill.utrNumber}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* NEW: Action Buttons */}
+                              <td className="px-5 py-4 text-right">
+                                {bill.status === "PENDING_APPROVAL" ? (
+                                  <button
+                                    onClick={() => handleApprovePayment(bill._id, bill.type)}
+                                    disabled={approving === bill._id}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                                  >
+                                    {approving === bill._id ? (
+                                      <Loader2 size={14} className="animate-spin" />
+                                    ) : (
+                                      <CheckCircle2 size={14} />
+                                    )}
+                                    {approving === bill._id ? "Approving..." : "Approve"}
+                                  </button>
+                                ) : (
+                                  <span className="text-xs font-medium text-slate-400">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
