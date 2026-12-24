@@ -118,42 +118,6 @@ export default function HowItWorks() {
 
             </div>
 
-            {/*
-            ================================================================
-
-            BACKEND IMPLEMENTATION (Future)
-
-            Depending on authentication state:
-
-            Guest:
-                CTA -> Register
-
-            Logged in Owner:
-                CTA -> Owner Dashboard
-
-            Logged in Tenant:
-                CTA -> Browse Properties
-
-            ------------------------------------------------
-
-            Future analytics endpoint:
-
-            GET /analytics/platform
-
-            Response:
-
-            {
-                totalProperties,
-                totalOwners,
-                totalTenants,
-                occupiedProperties,
-                activeLeases
-            }
-
-            These statistics can be displayed above this section later.
-
-            ================================================================
-            */}
 
         </section>
     );

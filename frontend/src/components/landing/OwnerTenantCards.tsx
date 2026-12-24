@@ -110,32 +110,7 @@ export default function OwnerTenantCards() {
 
             </div>
 
-            {/*
-            =========================================================
-
-            TODO (Backend Integration)
-
-            Once authentication is implemented:
-
-            GET /auth/me
-
-            if role === OWNER
-
-                Show:
-                    "Go to Dashboard"
-
-            else if role === TENANT
-
-                Show:
-                    "Continue Browsing"
-
-            else
-
-                Show Register buttons.
-
-            =========================================================
-            */}
-
+           
         </section>
     );
 }

@@ -301,16 +301,7 @@ export default function ProfileForm() {
     setError('');
     setSuccess('');
 
-    /*
-     * IMPORTANT:
-     * Build the payload explicitly.
-     *
-     * Do NOT use Object.entries(form)
-     * and do NOT remove empty fields.
-     *
-     * This guarantees that every field
-     * from the form reaches the backend.
-     */
+   
 
     const payload = {
       name: form.name.trim(),
@@ -369,10 +360,7 @@ export default function ProfileForm() {
     );
 
     try {
-      /*
-       * Send update to backend.
-       */
-
+    
       const updated =
         await api<ProfileResponse>(
           '/owners/profile',
@@ -395,10 +383,6 @@ export default function ProfileForm() {
         updated,
       );
 
-      /*
-       * If backend returned updated data,
-       * immediately put it into the form.
-       */
 
       if (updated) {
         setProfile(updated);
@@ -472,10 +456,7 @@ export default function ProfileForm() {
         'Profile updated successfully.',
       );
 
-      /*
-       * Give us time to see the success message.
-       * Then reload the actual profile page.
-       */
+      
 
       setTimeout(() => {
         router.push(

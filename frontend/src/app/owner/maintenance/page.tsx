@@ -423,18 +423,6 @@ export default function MaintenancePage() {
                         },
                       );
 
-                    /*
-                     * IMPORTANT:
-                     *
-                     * Do NOT remove completed requests.
-                     *
-                     * Replace the old request with
-                     * the updated request returned by
-                     * the backend.
-                     *
-                     * This keeps the owner UI synchronized
-                     * with the status stored in MongoDB.
-                     */
                     setRequests((current) =>
                       current.map((request) =>
                         request._id === updated._id

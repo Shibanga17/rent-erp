@@ -1,10 +1,8 @@
-// frontend/src/services/auth.service.ts
-
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 export const authService = {
   
-  // 1. Login Function
+  //  Login Function
   login: async (email, password) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -33,7 +31,7 @@ export const authService = {
     }
   },
 
-  // 2. Register Function
+  //  Register Function
   register: async (name, phone, email, password, role) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
@@ -62,14 +60,14 @@ export const authService = {
     }
   },
 
-  // 3. Logout Function (clears browser storage)
+  // Logout Function 
   logout: () => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('user');
-    window.location.href = '/'; // Send them back to the main landing page or login
+    window.location.href = '/'; 
   },
 
-  // 4. Helper to get the current logged-in user details anywhere in the app
+  // Helper to get the current logged-in user details anywhere in the app
   getCurrentUser: () => {
     if (typeof window !== 'undefined') {
       const user = localStorage.getItem('user');
@@ -78,7 +76,7 @@ export const authService = {
     return null;
   },
 
-  // 5. Helper to check if someone is actively logged in
+  // Helper to check if someone is actively logged in
   isAuthenticated: () => {
     if (typeof window !== 'undefined') {
       return !!localStorage.getItem('access_token');

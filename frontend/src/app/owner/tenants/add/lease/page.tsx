@@ -102,25 +102,6 @@ function LeaseForm() {
       (property._id ?? property.id) === formData.propertyId,
   );
 
-  // ============================================================
-  // GET BILLS DIRECTLY FROM PROPERTY SCHEMA
-  // ============================================================
-  //
-  // Property.additionalBills is the source of truth.
-  //
-  // No hard-coded BILL_OPTIONS are used here.
-  //
-  // If the property contains:
-  //
-  // additionalBills: [
-  //   "Electricity",
-  //   "Water",
-  //   "Maintenance"
-  // ]
-  //
-  // then exactly those bills appear below.
-  //
-  // ============================================================
 
   const propertyBills = Array.from(
     new Map(
@@ -242,10 +223,7 @@ function LeaseForm() {
 
     const nextConfigs: Record<string, BillConfig> = {};
 
-    /*
-     * Build the lease bill configuration entirely from
-     * Property.additionalBills.
-     */
+    
     for (const bill of selectedProperty.additionalBills ?? []) {
       if (
         typeof bill !== "string" ||
@@ -260,18 +238,10 @@ function LeaseForm() {
       nextConfigs[key] = {
         name: displayName,
 
-        /*
-         * Default:
-         * tenant is responsible for the bill.
-         */
+      
         responsibility: "TENANT",
 
-        /*
-         * Electricity normally uses a per-unit rate.
-         * Everything else defaults to fixed/month.
-         *
-         * The owner can change this in the form.
-         */
+       
         billingType:
           key === "electricity"
             ? "PER_UNIT"
@@ -283,10 +253,7 @@ function LeaseForm() {
 
     setBillConfigs(nextConfigs);
 
-    /*
-     * Automatically use the property's configured rent/deposit
-     * when those fields have not already been manually entered.
-     */
+  
     setFormData((current) => ({
       ...current,
 
@@ -300,7 +267,7 @@ function LeaseForm() {
         selectedProperty.securityDeposit?.toString() ||
         "",
     }));
-  }, [formData.propertyId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [formData.propertyId]); //
 
   // ============================================================
   // UPDATE BILL CONFIG
@@ -381,9 +348,7 @@ function LeaseForm() {
     // BILL VALIDATION
     // ----------------------------------------------------------
 
-    /*
-     * Validate only bills that the property actually defines.
-     */
+  
     for (const bill of propertyBills) {
       const key = normalizeBillName(bill);
       const config = billConfigs[key];
@@ -392,17 +357,11 @@ function LeaseForm() {
         continue;
       }
 
-      /*
-       * Owner-paid bills do not require a tenant amount.
-       */
+      
       if (config.responsibility === "OWNER") {
         continue;
       }
-
-      /*
-       * SPLIT is currently displayed as a future/unsupported
-       * calculation mode. Don't send an incomplete split config.
-       */
+/
       if (config.responsibility === "SPLIT") {
         setError(
           `Split billing for ${bill} is not yet supported. Please assign it to the tenant or owner.`,
@@ -411,9 +370,6 @@ function LeaseForm() {
         return;
       }
 
-      /*
-       * Tenant-paid bills must have an amount.
-       */
       if (!config.amount.trim()) {
         setError(
           `Enter an amount for ${bill}, or assign that bill to the owner.`,
@@ -460,41 +416,7 @@ function LeaseForm() {
         );
       }
 
-      // ========================================================
-      // BUILD BILL CONFIGURATION
-      // ========================================================
-      //
-      // IMPORTANT:
-      //
-      // Only bills from Property.additionalBills are included.
-      //
-      // Example:
-      //
-      // Property:
-      //
-      // additionalBills: [
-      //   "Electricity",
-      //   "Water"
-      // ]
-      //
-      // Submitted:
-      //
-      // bills: {
-      //   electricity: {
-      //     name: "Electricity",
-      //     responsibility: "TENANT",
-      //     billingType: "PER_UNIT",
-      //     amount: 8
-      //   },
-      //   water: {
-      //     name: "Water",
-      //     responsibility: "OWNER",
-      //     billingType: "FIXED",
-      //     amount: 0
-      //   }
-      // }
-      //
-      // ========================================================
+      
 
       const bills: Record<
         string,
@@ -523,9 +445,7 @@ function LeaseForm() {
           billingType:
             config.billingType,
 
-          /*
-           * Owner-paid bills don't have a tenant charge.
-           */
+        
           amount:
             config.responsibility === "OWNER"
               ? 0
